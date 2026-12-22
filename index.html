@@ -332,8 +332,8 @@
           <form id="pet-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Уровень сахара -->
             <div>
-              <label for="pet-sugar" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Сахар (ммоль/л) *</label>
-              <input id="pet-sugar" type="number" step="0.1" min="0.5" max="40" required placeholder="например, 5.2"
+              <label for="pet-sugar" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Сахар (ммоль/л)</label>
+              <input id="pet-sugar" type="number" step="0.1" min="0.5" max="40" placeholder="например, 5.2"
                 class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
             </div>
 
@@ -349,8 +349,8 @@
 
             <!-- Вес кота -->
             <div>
-              <label for="pet-weight" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Вес кота (кг) *</label>
-              <input id="pet-weight" type="number" step="0.01" min="0.5" max="20" required placeholder="например, 4.35"
+              <label for="pet-weight" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Вес кота (кг)</label>
+              <input id="pet-weight" type="number" step="0.01" min="0.5" max="20" placeholder="например, 4.35"
                 class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
             </div>
 
@@ -603,6 +603,16 @@
             <input id="habit-emoji-input" type="text" maxlength="2" value="✨"
               class="w-14 h-10 text-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg" />
           </div>
+        </div>
+        <div>
+          <label for="habit-interval-input" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Частота выполнения</label>
+          <select id="habit-interval-input"
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm">
+            <option value="1">Каждый день</option>
+            <option value="2">Через день</option>
+            <option value="3">Через 2 дня</option>
+            <option value="4">Через 3 дня</option>
+          </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="cancel-habit-modal" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
@@ -858,7 +868,44 @@
     // =====================================================
     // МОДУЛЬ 1: ТРЕКЕР ПРИВЫЧЕК
     // =====================================================
+    function getHabitInterval(habit) {
+      return Math.max(1, parseInt(habit.intervalDays || 1, 10));
+    }
+
+    // Проверка, запланирована ли привычка на сегодня по её частоте
+    function getHabitScheduleInfo(habit) {
+      const interval = getHabitInterval(habit);
+      const todayKey = getDateKey(new Date());
+      if (habit.history[todayKey]) {
+        return { isDueToday: true, doneToday: true, daysLeft: 0 };
+      }
+      if (interval === 1) {
+        return { isDueToday: true, doneToday: false, daysLeft: 0 };
+      }
+      const dates = Object.keys(habit.history).filter(k => habit.history[k]).sort();
+      if (dates.length === 0) {
+        return { isDueToday: true, doneToday: false, daysLeft: 0 };
+      }
+      const lastKey = dates[dates.length - 1];
+      const [y, m, d] = lastKey.split('-').map(Number);
+      const lastDate = new Date(y, m - 1, d);
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((todayStart.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+      const daysLeft = interval - diffDays;
+      return {
+        isDueToday: daysLeft <= 0,
+        doneToday: false,
+        daysLeft: Math.max(0, daysLeft)
+      };
+    }
+
     function calculateStreak(habit) {
+      const interval = getHabitInterval(habit);
+      if (interval > 1) {
+        // Для привычек с интервалом считаем общее число выполнений
+        return Object.keys(habit.history).filter(k => habit.history[k]).length;
+      }
       const todayKey = getDateKey(new Date());
       let streak = 0;
       const d = new Date();
@@ -901,6 +948,16 @@
         list.innerHTML = state.habits.map(habit => {
           const isDoneToday = !!habit.history[todayKey];
           const streak = calculateStreak(habit);
+          const interval = getHabitInterval(habit);
+          const schedule = getHabitScheduleInfo(habit);
+          const freqLabel = interval === 1 ? '' : (interval === 2 ? 'Через день' : `Через ${interval - 1} ${pluralDays(interval - 1)}`);
+          const statusBadge = interval === 1
+            ? `🔥 ${streak} ${pluralDays(streak)} подряд`
+            : isDoneToday
+              ? `✓ Выполнено (всего: ${streak})`
+              : schedule.isDueToday
+                ? `📅 Пора выполнить (всего: ${streak})`
+                : `⏳ Через ${schedule.daysLeft} ${pluralDays(schedule.daysLeft)}`;
 
           const miniGrid = last7.map(d => {
             const key = getDateKey(d);
@@ -923,7 +980,7 @@
           }).join('');
 
           return `
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border ${isDoneToday ? 'border-sage-300/80 dark:border-sage-700/70' : 'border-slate-200/70 dark:border-slate-800'} shadow-sm transition-all hover:shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border ${isDoneToday ? 'border-sage-300/80 dark:border-sage-700/70' : 'border-slate-200/70 dark:border-slate-800'} shadow-sm transition-all hover:shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${!schedule.isDueToday && !isDoneToday ? 'opacity-80' : ''}">
               <div class="flex items-center gap-3.5 min-w-0">
                 <button data-toggle-habit="${habit.id}" class="checkbox-pop w-9 h-9 rounded-2xl border-2 flex items-center justify-center shrink-0 transition-colors ${
                   isDoneToday
@@ -934,13 +991,14 @@
                 </button>
 
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-lg">${habit.emoji || '✨'}</span>
                     <span class="font-semibold text-sm sm:text-base truncate ${isDoneToday ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(habit.name)}</span>
+                    ${freqLabel ? `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">${freqLabel}</span>` : ''}
                   </div>
                   <div class="flex items-center gap-3 mt-1">
-                    <span class="inline-flex items-center gap-1 text-xs font-medium ${streak > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">
-                      🔥 ${streak} ${pluralDays(streak)} подряд
+                    <span class="inline-flex items-center gap-1 text-xs font-medium ${streak > 0 || isDoneToday ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">
+                      ${statusBadge}
                     </span>
                   </div>
                 </div>
@@ -961,10 +1019,10 @@
           `;
         }).join('');
       }
-
-      // Прогресс-бар за сегодня
-      const total = state.habits.length;
-      const doneCount = state.habits.filter(h => !!h.history[todayKey]).length;
+      // Прогресс-бар за сегодня (считаем только привычки, запланированные на сегодня или уже выполненные сегодня)
+      const dueHabits = state.habits.filter(h => getHabitScheduleInfo(h).isDueToday);
+      const total = dueHabits.length;
+      const doneCount = dueHabits.filter(h => !!h.history[todayKey]).length;
       const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
 
       document.getElementById('progress-percent').textContent = `${percent}%`;
@@ -1007,17 +1065,20 @@
       const editId = document.getElementById('habit-edit-id');
       const nameInput = document.getElementById('habit-name-input');
       const emojiInput = document.getElementById('habit-emoji-input');
+      const intervalInput = document.getElementById('habit-interval-input');
 
       if (habit) {
         title.textContent = 'Редактировать привычку';
         editId.value = habit.id;
         nameInput.value = habit.name;
         emojiInput.value = habit.emoji || '✨';
+        intervalInput.value = String(habit.intervalDays || 1);
       } else {
         title.textContent = 'Новая привычка';
         editId.value = '';
         nameInput.value = '';
         emojiInput.value = '✨';
+        intervalInput.value = '1';
       }
       modal.classList.remove('hidden');
       setTimeout(() => nameInput.focus(), 50);
@@ -1069,11 +1130,17 @@
       } else {
         const last = sorted[0];
         const lastDate = new Date(last.date);
-        const diffDays = Math.floor((Date.now() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        const lastStart = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
+        const diffDays = Math.round((todayStart.getTime() - lastStart.getTime()) / (1000 * 60 * 60 * 24));
         const daysLeft = intervalDays - diffDays;
 
-        document.getElementById('pet-last-sugar').textContent = `${Number(last.sugar).toFixed(1)} ммоль/л`;
-        document.getElementById('pet-last-weight').textContent = `${Number(last.weight).toFixed(2)} кг`;
+        const lastSugarRec = sorted.find(r => r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar)));
+        const lastWeightRec = sorted.find(r => r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight)));
+
+        document.getElementById('pet-last-sugar').textContent = lastSugarRec ? `${Number(lastSugarRec.sugar).toFixed(1)} ммоль/л` : '—';
+        document.getElementById('pet-last-weight').textContent = lastWeightRec ? `${Number(lastWeightRec.weight).toFixed(2)} кг` : '—';
 
         const lastDateStr = lastDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
@@ -1100,8 +1167,10 @@
           const d = new Date(rec.date);
           const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
           const timeStr = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-          const mealLabel = rec.meal === 'before' ? 'До еды' : 'После еды';
-          const badgeClass = getSugarBadgeClass(Number(rec.sugar), rec.meal);
+          const hasSugar = rec.sugar !== null && rec.sugar !== undefined && rec.sugar !== '' && !isNaN(Number(rec.sugar));
+          const hasWeight = rec.weight !== null && rec.weight !== undefined && rec.weight !== '' && !isNaN(Number(rec.weight));
+          const mealLabel = hasSugar ? (rec.meal === 'before' ? 'До еды' : 'После еды') : '—';
+          const badgeClass = hasSugar ? getSugarBadgeClass(Number(rec.sugar), rec.meal) : '';
 
           return `
             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
@@ -1110,12 +1179,13 @@
                 <span class="text-xs text-slate-400 ml-1">${timeStr}</span>
               </td>
               <td class="py-3 px-3 whitespace-nowrap">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold ${badgeClass}">
-                  ${Number(rec.sugar).toFixed(1)} ммоль/л
-                </span>
+                ${hasSugar
+                  ? `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold ${badgeClass}">${Number(rec.sugar).toFixed(1)} ммоль/л</span>`
+                  : `<span class="text-slate-400">—</span>`
+                }
               </td>
               <td class="py-3 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">${mealLabel}</td>
-              <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">${Number(rec.weight).toFixed(2)} кг</td>
+              <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">${hasWeight ? `${Number(rec.weight).toFixed(2)} кг` : '—'}</td>
               <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-[200px] truncate" title="${escapeHtml(rec.note || '')}">${escapeHtml(rec.note || '—')}</td>
               <td class="py-3 px-3 text-right">
                 <button data-delete-pet="${rec.id}" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить запись">
@@ -1133,12 +1203,14 @@
 
     function renderPetCharts() {
       const sortedAsc = [...state.petRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
-      const labels = sortedAsc.map(r => {
-        const d = new Date(r.date);
-        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-      });
-      const sugarData = sortedAsc.map(r => Number(r.sugar));
-      const weightData = sortedAsc.map(r => Number(r.weight));
+      const sugarRecords = sortedAsc.filter(r => r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar)));
+      const weightRecords = sortedAsc.filter(r => r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight)));
+
+      const sugarLabels = sugarRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
+      const sugarData = sugarRecords.map(r => Number(r.sugar));
+
+      const weightLabels = weightRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
+      const weightData = weightRecords.map(r => Number(r.weight));
 
       const isDark = document.documentElement.classList.contains('dark');
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
@@ -1159,7 +1231,7 @@
       sugarChart = new Chart(sugarCtx, {
         type: 'line',
         data: {
-          labels,
+          labels: sugarLabels,
           datasets: [{
             label: 'Сахар (ммоль/л)',
             data: sugarData,
@@ -1180,7 +1252,7 @@
       weightChart = new Chart(weightCtx, {
         type: 'line',
         data: {
-          labels,
+          labels: weightLabels,
           datasets: [{
             label: 'Вес (кг)',
             data: weightData,
@@ -1303,6 +1375,7 @@
         const id = document.getElementById('habit-edit-id').value;
         const name = document.getElementById('habit-name-input').value.trim();
         const emoji = document.getElementById('habit-emoji-input').value.trim() || '✨';
+        const intervalDays = parseInt(document.getElementById('habit-interval-input').value, 10) || 1;
         if (!name) return;
 
         if (id) {
@@ -1310,10 +1383,11 @@
           if (habit) {
             habit.name = name;
             habit.emoji = emoji;
+            habit.intervalDays = intervalDays;
             showToast('Привычка обновлена', 'success');
           }
         } else {
-          state.habits.push({ id: 'h_' + Date.now(), name, emoji, history: {} });
+          state.habits.push({ id: 'h_' + Date.now(), name, emoji, intervalDays, history: {} });
           showToast('Привычка добавлена', 'success');
         }
         saveState();
@@ -1371,14 +1445,16 @@
       // Сохранение замера кота
       document.getElementById('pet-form').addEventListener('submit', e => {
         e.preventDefault();
-        const sugar = parseFloat(document.getElementById('pet-sugar').value);
+        const sugarRaw = document.getElementById('pet-sugar').value.trim();
+        const weightRaw = document.getElementById('pet-weight').value.trim();
+        const sugar = sugarRaw === '' ? null : parseFloat(sugarRaw);
+        const weight = weightRaw === '' ? null : parseFloat(weightRaw);
         const meal = document.getElementById('pet-meal').value;
-        const weight = parseFloat(document.getElementById('pet-weight').value);
         const date = document.getElementById('pet-datetime').value;
         const note = document.getElementById('pet-note').value.trim();
 
-        if (isNaN(sugar) || isNaN(weight) || !date) {
-          showToast('Пожалуйста, заполните сахар, вес и дату', 'warning');
+        if (!date || (sugar === null && weight === null)) {
+          showToast('Укажите дату и хотя бы сахар или вес', 'warning');
           return;
         }
 
