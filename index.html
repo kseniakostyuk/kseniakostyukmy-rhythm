@@ -1,622 +1,441 @@
 <!DOCTYPE html>
-<html lang="ru" class="light">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Мой Ритм" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#517d60" />
-  <title>Мой Ритм — Привычки и Здоровье Питомца</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мой Ритм — трекер привычек и здоровья кота</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Chart.js for pet health charts -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
           colors: {
             sage: {
-              50: '#f4f7f5',
-              100: '#e3ebe5',
-              200: '#c5d7ca',
-              300: '#9cbba5',
-              400: '#71997e',
-              500: '#517d60',
-              600: '#3e634b',
-              700: '#324f3c',
-              800: '#2a4032',
-              900: '#23352a',
-            },
-            warm: {
-              50: '#faf8f5',
-              100: '#f3efe9',
-              200: '#e7dfd3',
-              300: '#d5c7b2',
-              400: '#beaa8e',
-              500: '#a89171',
+              50: '#f3f7f4',
+              100: '#e2ede5',
+              200: '#c7dccd',
+              300: '#9fc3aa',
+              400: '#72a382',
+              500: '#508764',
+              600: '#3d6b4e',
+              700: '#325540',
+              800: '#294434',
+              900: '#22382c',
+              950: '#122019',
             }
           }
         }
       }
-    }
+    };
   </script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
     }
-    /* Плавная анимация чекбокса */
-    .checkbox-pop {
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s;
-    }
-    .checkbox-pop:active {
-      transform: scale(0.86);
-    }
-    .check-done {
-      animation: checkBounce 0.35s ease;
-    }
-    @keyframes checkBounce {
-      0% { transform: scale(0.85); }
-      50% { transform: scale(1.12); }
-      100% { transform: scale(1); }
-    }
-    /* Плавное появление вкладок */
     .fade-in {
-      animation: fadeIn 0.25s ease-out;
+      animation: fadeIn 0.22s ease-out;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Тонкий скроллбар */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .checkbox-pop:active {
+      transform: scale(0.9);
     }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
+    .check-done {
+      animation: checkPop 0.25s ease-out;
     }
-    .dark ::-webkit-scrollbar-thumb {
-      background: #475569;
+    @keyframes checkPop {
+      0% { transform: scale(0.85); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
     }
-    /* Конфетти канвас */
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 60;
-    }
-    /* Тост уведомлений */
-    .toast-enter {
-      animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translate(-50%, 20px); }
-      to { opacity: 1; transform: translate(-50%, 0); }
-    }
+    /* Плавный скроллбар */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
   </style>
 </head>
-<body class="bg-warm-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors">
 
-  <!-- Канвас для праздничного конфетти -->
-  <canvas id="confetti-canvas"></canvas>
-
-  <!-- Экран блокировки по PIN-коду -->
-  <div id="lock-screen" class="fixed inset-0 z-50 hidden bg-warm-50/95 dark:bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6">
-    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/70 dark:border-slate-800 p-7 text-center">
-      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-sage-100 dark:bg-sage-900/50 text-sage-600 dark:text-sage-300 flex items-center justify-center">
-        <i data-lucide="lock" class="w-7 h-7"></i>
+  <!-- Верхняя мобильная панель -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="sprout" class="w-5 h-5"></i>
       </div>
-      <h2 class="text-xl font-bold mb-1">Приватный доступ</h2>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Введите 4-значный PIN-код</p>
-      
-      <div id="pin-dots" class="flex justify-center gap-3 mb-6">
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-slate-600 transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-slate-600 transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-slate-600 transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-slate-600 transition-all"></span>
-      </div>
-      <p id="pin-error" class="text-xs text-rose-500 h-4 mb-3 font-medium"></p>
-
-      <div class="grid grid-cols-3 gap-3">
-        <button data-pin="1" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">1</button>
-        <button data-pin="2" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">2</button>
-        <button data-pin="3" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">3</button>
-        <button data-pin="4" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">4</button>
-        <button data-pin="5" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">5</button>
-        <button data-pin="6" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">6</button>
-        <button data-pin="7" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">7</button>
-        <button data-pin="8" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">8</button>
-        <button data-pin="9" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">9</button>
-        <button id="pin-clear" class="h-14 rounded-2xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition active:scale-95">Сброс</button>
-        <button data-pin="0" class="pin-btn h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 dark:hover:bg-sage-900/50 font-semibold text-lg transition active:scale-95">0</button>
-        <button id="pin-backspace" class="h-14 rounded-2xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition active:scale-95">
-          <i data-lucide="delete" class="w-5 h-5"></i>
-        </button>
+      <div>
+        <h1 class="font-bold text-sm leading-tight">Мой Ритм</h1>
+        <p id="mobile-date-label" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
       </div>
     </div>
-  </div>
+    <button id="theme-toggle-mobile" type="button" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+      <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+      <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+    </button>
+  </header>
 
-  <!-- Основной контейнер -->
-  <div class="flex-1 flex flex-col md:flex-row max-w-6xl w-full mx-auto">
-
-    <!-- Боковое меню (Десктоп) -->
-    <aside class="hidden md:flex md:flex-col md:w-64 p-5 border-r border-slate-200/70 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 sticky top-0 h-screen">
-      <div class="flex items-center gap-3 px-2 mb-8">
-        <div class="w-10 h-10 rounded-2xl bg-sage-500 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
+  <div class="max-w-6xl mx-auto flex flex-col lg:flex-row min-h-screen">
+    <!-- Боковая навигация (Desktop) -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 p-6 border-r border-slate-200/70 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40">
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-11 h-11 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-md shadow-sage-600/20">
+          <i data-lucide="sprout" class="w-6 h-6"></i>
         </div>
         <div>
-          <h1 class="font-bold text-lg leading-tight">Мой Ритм</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Личное пространство</p>
+          <h1 class="font-extrabold text-lg tracking-tight leading-tight">Мой Ритм</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Привычки и забота</p>
         </div>
       </div>
 
       <nav class="space-y-1.5 flex-1">
-        <button data-tab="habits" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition bg-sage-100 text-sage-800 dark:bg-sage-900/60 dark:text-sage-200">
+        <button data-nav="habits" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-          <span>Трекер привычек</span>
+          <span>Привычки</span>
         </button>
-        <button data-tab="pet" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+        <button data-nav="pet" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition">
           <i data-lucide="cat" class="w-5 h-5"></i>
           <span>Здоровье кота</span>
         </button>
-        <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
-          <i data-lucide="settings-2" class="w-5 h-5"></i>
+        <button data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition">
+          <i data-lucide="settings" class="w-5 h-5"></i>
           <span>Настройки</span>
         </button>
       </nav>
 
-      <div class="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between px-2">
-        <span class="text-xs text-slate-500 dark:text-slate-400">Тема оформления</span>
-        <button id="theme-toggle-desktop" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Сменить тему">
+      <button id="theme-toggle-desktop" type="button" class="mt-6 flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+        <span>Оформление</span>
+        <span class="inline-flex items-center gap-1.5">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-        </button>
-      </div>
+        </span>
+      </button>
     </aside>
 
-    <!-- Мобильная шапка -->
-    <header class="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3.5 bg-warm-50/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-sage-500 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-base leading-tight">Мой Ритм</h1>
-          <p id="mobile-date-label" class="text-[11px] text-slate-500 dark:text-slate-400">Сегодня</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="lock-now-mobile" class="hidden p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-          <i data-lucide="lock" class="w-4 h-4"></i>
-        </button>
-        <button id="theme-toggle-mobile" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
-          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-        </button>
-      </div>
-    </header>
-
-    <!-- Основная контентная область -->
-    <main class="flex-1 p-4 md:p-8 pb-24 md:pb-10 overflow-x-hidden">
-
-      <!-- ===================================== -->
-      <!-- ВКЛАДКА 1: ТРЕКЕР ПРИВЫЧЕК            -->
-      <!-- ===================================== -->
-      <section id="tab-habits" class="tab-content fade-in space-y-6">
+    <!-- Основной контент -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
+      <!-- ==================== РАЗДЕЛ: ПРИВЫЧКИ ==================== -->
+      <section id="section-habits" class="space-y-6 fade-in">
         <!-- Заголовок и дата -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <p id="today-date-full" class="text-xs font-medium uppercase tracking-wider text-sage-600 dark:text-sage-400 mb-1"></p>
             <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Мои привычки</h2>
           </div>
-          <button id="open-add-habit-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Добавить привычку</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Переключатель даты для отметки прошлых дней -->
+            <div class="inline-flex items-center bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-1 shadow-sm">
+              <button id="habit-date-prev" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Предыдущий день">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button id="habit-date-today" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Вернуться к сегодняшнему дню">
+                Сегодня
+              </button>
+              <button id="habit-date-next" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition disabled:opacity-30 disabled:pointer-events-none" title="Следующий день">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <button id="open-add-habit-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Добавить привычку</span>
+            </button>
+          </div>
         </div>
 
         <!-- Карточка прогресса и мотивации -->
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <!-- Прогресс дня -->
           <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm flex flex-col justify-between">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <span class="text-sm font-medium text-slate-500 dark:text-slate-400">Прогресс за сегодня</span>
+                <span id="progress-label-title" class="text-sm font-medium text-slate-500 dark:text-slate-400">Прогресс за сегодня</span>
                 <div class="flex items-baseline gap-2 mt-0.5">
-                  <span id="progress-percent" class="text-3xl font-bold text-sage-700 dark:text-sage-300">0%</span>
-                  <span id="progress-count" class="text-sm text-slate-500 dark:text-slate-400">0 из 0 выполнено</span>
+                  <span id="progress-percent" class="text-3xl font-extrabold text-sage-600 dark:text-sage-400">0%</span>
+                  <span id="progress-count" class="text-xs font-medium text-slate-400">0 из 0 выполнено</span>
                 </div>
               </div>
-              <div id="progress-badge" class="w-12 h-12 rounded-2xl bg-sage-50 dark:bg-sage-900/40 text-sage-600 dark:text-sage-300 flex items-center justify-center">
-                <i data-lucide="target" class="w-6 h-6"></i>
+              <div class="w-12 h-12 rounded-2xl bg-sage-50 dark:bg-sage-950/60 text-sage-600 dark:text-sage-400 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-6 h-6"></i>
               </div>
             </div>
             <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div id="progress-bar" class="h-full bg-gradient-to-r from-sage-400 to-sage-600 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+              <div id="progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
-            <p id="progress-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-3">Маленькие шаги каждый день создают большие перемены.</p>
+            <p id="progress-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-3"></p>
           </div>
 
-          <!-- Мотивирующая фраза -->
-          <div class="lg:col-span-2 bg-gradient-to-br from-sage-50 to-warm-100 dark:from-slate-900 dark:to-sage-950/60 rounded-3xl p-5 border border-sage-200/60 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-            <div class="flex items-start justify-between gap-2">
-              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-700 dark:text-sage-300">
-                <i data-lucide="quote" class="w-3.5 h-3.5"></i> Фраза дня
-              </span>
-              <button id="new-quote-btn" class="p-1.5 rounded-xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:rotate-180 duration-300" title="Новая фраза">
+          <div class="lg:col-span-2 bg-gradient-to-br from-sage-600 to-emerald-700 text-white rounded-3xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-100">Мысль дня</span>
+              <button id="next-quote-btn" type="button" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition" title="Другая цитата">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
               </button>
             </div>
-            <p id="daily-quote" class="text-sm font-medium text-slate-700 dark:text-slate-200 my-3 leading-relaxed"></p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Нажмите ↻ для вдохновения</p>
+            <p id="daily-quote" class="text-sm sm:text-base font-medium leading-relaxed"></p>
           </div>
         </div>
 
-        <!-- Список привычек -->
-        <div class="space-y-3" id="habits-list">
-          <!-- Генерируется через JS -->
-        </div>
+        <!-- Список активных привычек -->
+        <div class="space-y-3" id="habits-list"></div>
+
+        <!-- Запланированные на другие дни (недоступны для выполнения сегодня) -->
+        <details id="habits-upcoming-wrap" class="hidden bg-white/60 dark:bg-slate-900/50 rounded-3xl border border-slate-200/60 dark:border-slate-800/70 p-4">
+          <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between select-none">
+            <span>Запланировано на другие дни</span>
+            <span id="habits-upcoming-count" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+          </summary>
+          <div id="habits-upcoming-list" class="space-y-2 mt-3"></div>
+        </details>
 
         <!-- Пустое состояние -->
-        <div id="habits-empty" class="hidden text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
-          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-            <i data-lucide="list-plus" class="w-7 h-7"></i>
+        <div id="habits-empty" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-dashed border-slate-300 dark:border-slate-700">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-sage-50 dark:bg-sage-950/60 text-sage-600 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-7 h-7"></i>
           </div>
-          <p class="font-medium text-slate-700 dark:text-slate-200">Список привычек пуст</p>
-          <p id="pet-history-empty" class="hidden text-center text-sm text-slate-400 py-8">Пока нет ни одного замера. Добавьте первую запись выше.</p>
+          <h3 class="font-bold text-base mb-1">Пока нет ни одной привычки</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Добавьте первую привычку, чтобы начать отслеживать свой ритм.</p>
+          <button type="button" onclick="document.getElementById('open-add-habit-btn').click()" class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition">
+            Создать привычку
+          </button>
         </div>
       </section>
 
-      <!-- ===================================== -->
-      <!-- ВКЛАДКА 2: ЗДОРОВЬЕ ПИТОМЦА (КОТ)     -->
-      <!-- ===================================== -->
-      <section id="tab-pet" class="tab-content hidden fade-in space-y-6">
+      <!-- ==================== РАЗДЕЛ: ЗДОРОВЬЕ КОТА ==================== -->
+      <section id="section-pet" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <p class="text-xs font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Дневник наблюдения</p>
+            <p class="text-xs font-medium uppercase tracking-wider text-sage-600 dark:text-sage-400 mb-1">Дневник питомца</p>
             <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Здоровье кота</h2>
           </div>
-          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-2xl border border-slate-200/70 dark:border-slate-800">
-            <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-500"></i>
-            <span>Интервал замера: <strong id="pet-interval-label" class="text-slate-700 dark:text-slate-200">3 дня</strong></span>
-          </div>
+          <button id="open-add-pet-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Новый замер</span>
+          </button>
         </div>
 
-        <!-- Карточка-напоминание о следующем замере -->
-        <div id="pet-reminder-card" class="rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/50">
+        <!-- Карточка-напоминание (считается строго по сахару) -->
+        <div id="pet-reminder-card" class="rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-sage-50/90 dark:bg-sage-950/30 border-sage-200/80 dark:border-sage-800/50">
           <div class="flex items-start gap-3.5">
-            <div id="pet-reminder-icon" class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div id="pet-reminder-icon" class="w-12 h-12 rounded-2xl bg-sage-100 dark:bg-sage-900/50 text-sage-600 dark:text-sage-300 flex items-center justify-center shrink-0">
               <i data-lucide="bell-ring" class="w-6 h-6"></i>
             </div>
             <div>
-              <h3 id="pet-reminder-title" class="font-bold text-slate-800 dark:text-slate-100">Загрузка статуса...</h3>
-              <p id="pet-reminder-desc" class="text-sm text-slate-600 dark:text-slate-300 mt-0.5"></p>
+              <h3 id="pet-reminder-title" class="font-bold text-base">Сделайте первый замер</h3>
+              <p id="pet-reminder-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5"></p>
             </div>
           </div>
-          <div class="flex gap-4 sm:text-right shrink-0 pl-15 sm:pl-0">
-            <div>
-              <span class="block text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Последний сахар</span>
-              <span id="pet-last-sugar" class="text-lg font-bold text-slate-800 dark:text-slate-100">—</span>
+          <div class="flex items-center gap-4 shrink-0 pl-15 sm:pl-0">
+            <div class="text-right">
+              <p class="text-[11px] uppercase tracking-wider text-slate-400">Посл. сахар</p>
+              <p id="pet-last-sugar" class="font-bold text-sm">—</p>
             </div>
-            <div>
-              <span class="block text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Последний вес</span>
-              <span id="pet-last-weight" class="text-lg font-bold text-slate-800 dark:text-slate-100">—</span>
+            <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+            <div class="text-right">
+              <p class="text-[11px] uppercase tracking-wider text-slate-400">Посл. вес</p>
+              <p id="pet-last-weight" class="font-bold text-sm">—</p>
             </div>
           </div>
         </div>
 
-        <!-- Форма добавления замера -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm">
-          <h3 class="font-bold text-base mb-4 flex items-center gap-2">
-            <i data-lucide="plus-circle" class="w-5 h-5 text-sage-600 dark:text-sage-400"></i>
-            <span>Добавить новый замер</span>
-          </h3>
-          <form id="pet-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Уровень сахара -->
-            <div>
-              <label for="pet-sugar" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Сахар (ммоль/л)</label>
-              <input id="pet-sugar" type="number" step="0.1" min="0.5" max="40" placeholder="например, 5.2"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
-            </div>
-
-            <!-- Когда замер -->
-            <div>
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Время замера</label>
-              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl">
-                <button type="button" data-meal="before" class="meal-toggle py-1.5 px-2 rounded-xl text-xs font-semibold transition bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm">До еды</button>
-                <button type="button" data-meal="after" class="meal-toggle py-1.5 px-2 rounded-xl text-xs font-semibold transition text-slate-500 dark:text-slate-400">После еды</button>
-              </div>
-              <input type="hidden" id="pet-meal" value="before" />
-            </div>
-
-            <!-- Вес кота -->
-            <div>
-              <label for="pet-weight" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Вес кота (кг)</label>
-              <input id="pet-weight" type="number" step="0.01" min="0.5" max="20" placeholder="например, 4.35"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
-            </div>
-
-            <!-- Дата и время -->
-            <div>
-              <label for="pet-datetime" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Дата и время</label>
-              <input id="pet-datetime" type="datetime-local" required
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
-            </div>
-
-            <!-- Заметка -->
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label for="pet-note" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Заметка (необязательно)</label>
-              <input id="pet-note" type="text" placeholder="Самочувствие, аппетит, реакция на корм..."
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm transition" />
-            </div>
-
-            <!-- Кнопка сохранения -->
-            <div class="flex items-end">
-              <button type="submit" class="w-full py-2.5 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Сохранить</span>
+        <!-- Графики динамики с фильтром по месяцам -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-base">Графики динамики</h3>
+            <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-1 shadow-sm">
+              <button id="chart-month-prev" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Предыдущий месяц">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
               </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Графики динамики -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-sm">Динамика сахара (ммоль/л)</h3>
-              <span class="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">Норма: 3.3–6.5</span>
-            </div>
-            <div class="relative h-56 w-full">
-              <canvas id="sugar-chart"></canvas>
+              <span id="chart-month-label" class="px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 min-w-[115px] text-center">Все месяцы</span>
+              <button id="chart-month-next" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Следующий месяц">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <button id="chart-month-all" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sage-50 dark:bg-sage-900/40 text-sage-700 dark:text-sage-300 hover:bg-sage-100 transition">Все</button>
             </div>
           </div>
 
-          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-sm">Динамика веса (кг)</h3>
-              <span class="text-[11px] px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">Отслеживание</span>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-sm">Динамика сахара (ммоль/л)</h3>
+                <span class="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">Норма: 3.3–6.5</span>
+              </div>
+              <div class="relative h-56 w-full">
+                <canvas id="sugar-chart"></canvas>
+              </div>
             </div>
-            <div class="relative h-56 w-full">
-              <canvas id="weight-chart"></canvas>
+
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-sm">Динамика веса (кг)</h3>
+                <span class="text-[11px] px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">Отслеживание</span>
+              </div>
+              <div class="relative h-56 w-full">
+                <canvas id="weight-chart"></canvas>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- История замеров -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
-          <h3 class="font-bold text-base mb-4">История замеров</h3>
+        <!-- Таблица истории замеров -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-sm">История замеров</h3>
+            <span id="pet-records-count" class="text-xs text-slate-400">0 записей</span>
+          </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left border-collapse min-w-[540px]">
+            <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-slate-200/70 dark:border-slate-800 text-xs uppercase text-slate-400">
-                  <th class="py-2.5 px-3 font-medium">Дата и время</th>
-                  <th class="py-2.5 px-3 font-medium">Сахар</th>
-                  <th class="py-2.5 px-3 font-medium">Приём пищи</th>
-                  <th class="py-2.5 px-3 font-medium">Вес</th>
-                  <th class="py-2.5 px-3 font-medium">Заметка</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Действие</th>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60">
+                  <th class="py-2.5 px-4">Дата</th>
+                  <th class="py-2.5 px-3">Сахар</th>
+                  <th class="py-2.5 px-3">Вес</th>
+                  <th class="py-2.5 px-3">Заметка</th>
+                  <th class="py-2.5 px-3 text-right">Действие</th>
                 </tr>
               </thead>
-              <tbody id="pet-history-body" class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                <!-- Генерируется через JS -->
-              </tbody>
+              <tbody id="pet-history-body" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
             </table>
           </div>
-          <p id="pet-history-empty" class="hidden text-center text-sm text-slate-400 py-8">Замеров пока нет. Добавьте первую запись выше.</p>
+          <div id="pet-history-empty" class="hidden p-8 text-center text-sm text-slate-400">
+            Пока нет записей. Нажмите «Новый замер», чтобы добавить первый.
+          </div>
         </div>
       </section>
 
-      <!-- ===================================== -->
-      <!-- ВКЛАДКА 3: НАСТРОЙКИ И УВЕДОМЛЕНИЯ    -->
-      <!-- ===================================== -->
-      <section id="tab-settings" class="tab-content hidden fade-in space-y-6">
+      <!-- ==================== РАЗДЕЛ: НАСТРОЙКИ ==================== -->
+      <section id="section-settings" class="hidden space-y-6 fade-in">
         <div>
-          <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Управление приложением</p>
-          <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Уведомления и настройки</h2>
+          <p class="text-xs font-medium uppercase tracking-wider text-sage-600 dark:text-sage-400 mb-1">Управление</p>
+          <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Настройки</h2>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <!-- Блок уведомлений -->
-          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-5">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-sage-100 dark:bg-sage-900/50 text-sage-600 dark:text-sage-300 flex items-center justify-center">
-                <i data-lucide="bell" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-bold text-base">Напоминания</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Локальные уведомления и мотивация</p>
-              </div>
-            </div>
-
-            <div class="space-y-4">
-              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
-                <div>
-                  <p class="text-sm font-medium">Браузерные уведомления</p>
-                  <p id="notif-status-text" class="text-xs text-slate-500 dark:text-slate-400">Статус: не запрошено</p>
-                </div>
-                <button id="request-notif-btn" class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition active:scale-95 shrink-0">
-                  Включить
-                </button>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="setting-habit-time" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Время напоминания о привычках</label>
-                  <input id="setting-habit-time" type="time" value="09:00"
-                    class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-400" />
-                </div>
-                <div>
-                  <label for="setting-pet-interval" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Интервал замеров кота</label>
-                  <select id="setting-pet-interval"
-                    class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-400">
-                    <option value="3">Каждые 3 дня</option>
-                    <option value="4">Каждые 4 дня</option>
-                  </select>
-                </div>
-              </div>
-
-              <button id="test-notif-btn" class="w-full py-2.5 px-4 rounded-2xl border border-sage-300 dark:border-sage-700 text-sage-700 dark:text-sage-300 hover:bg-sage-50 dark:hover:bg-sage-900/40 text-sm font-medium transition active:scale-95 flex items-center justify-center gap-2">
-                <i data-lucide="send" class="w-4 h-4"></i>
-                <span>Протестировать мотивирующее уведомление</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Блок приватности (PIN-код) -->
-          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-5">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-bold text-base">Приватность (PIN-код)</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Блокировка экрана при входе на сайт</p>
-              </div>
-            </div>
-
-            <div class="space-y-4">
-              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
-                <div>
-                  <p class="text-sm font-medium">Защита по PIN-коду</p>
-                  <p id="pin-status-desc" class="text-xs text-slate-500 dark:text-slate-400">Выключена</p>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="pin-toggle" class="sr-only peer">
-                  <div class="w-11 h-6 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sage-600"></div>
-                </label>
-              </div>
-
-              <div id="pin-setup-box" class="hidden space-y-2.5">
-                <label for="pin-input" class="block text-xs font-medium text-slate-600 dark:text-slate-400">Задайте новый 4-значный PIN-код</label>
-                <div class="flex gap-2">
-                  <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="Например, 1234"
-                    class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-sage-400" />
-                  <button id="save-pin-btn" class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition active:scale-95">
-                    Сохранить
-                  </button>
-                </div>
-                <button id="lock-now-btn" class="w-full py-2 rounded-xl text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition">
-                  Заблокировать экран сейчас
-                </button>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="font-bold text-base">Напоминание о замере сахара</h3>
+            <div>
+              <label for="pet-interval-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Интервал между замерами (в днях)</label>
+              <div class="flex items-center gap-2">
+                <input id="pet-interval-input" type="number" min="1" max="30" class="w-24 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500" />
+                <button id="save-interval-btn" type="button" class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition">Сохранить</button>
               </div>
             </div>
           </div>
 
-          <!-- Блок резервного копирования -->
-          <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-warm-100 dark:bg-slate-800 text-warm-500 dark:text-warm-300 flex items-center justify-center">
-                <i data-lucide="database" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-bold text-base">Резервная копия данных</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Все данные хранятся только локально в вашем браузере (localStorage)</p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-3 pt-1">
-              <button id="export-json-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition active:scale-95">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="font-bold text-base">Резервная копия данных</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Все данные хранятся локально в браузере. Сохраняйте копию перед очисткой или переносом на другое устройство.</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="export-data-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sage-50 dark:bg-sage-950/60 text-sage-700 dark:text-sage-300 border border-sage-200/80 dark:border-sage-800 text-sm font-medium hover:bg-sage-100 transition">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 <span>Экспорт (JSON)</span>
               </button>
-              <button id="export-csv-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition active:scale-95">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>Экспорт замеров кота (CSV)</span>
-              </button>
-              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sage-50 dark:bg-sage-900/40 text-sage-700 dark:text-sage-300 hover:bg-sage-100 dark:hover:bg-sage-900/60 text-sm font-medium cursor-pointer transition active:scale-95">
+              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
                 <i data-lucide="upload" class="w-4 h-4"></i>
                 <span>Импорт (JSON)</span>
-                <input id="import-json-input" type="file" accept=".json" class="hidden" />
+                <input id="import-data-input" type="file" accept="application/json" class="hidden" />
               </label>
-              <button id="reset-all-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-sm font-medium transition active:scale-95">
-                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                <span>Сбросить все данные</span>
-              </button>
             </div>
           </div>
         </div>
       </section>
-
     </main>
   </div>
 
-  <!-- Нижняя навигация (Мобильные устройства) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200/70 dark:border-slate-800 px-3 py-2 flex justify-around items-center">
-    <button data-tab="habits" class="nav-btn-mobile flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-sage-600 dark:text-sage-400 transition">
+  <!-- Нижняя навигация (Mobile) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-around">
+    <button data-nav="habits" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-[11px] font-semibold transition">
       <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-      <span class="text-[11px] font-medium">Привычки</span>
+      <span>Привычки</span>
     </button>
-    <button data-tab="pet" class="nav-btn-mobile flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
+    <button data-nav="pet" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-[11px] font-semibold transition">
       <i data-lucide="cat" class="w-5 h-5"></i>
-      <span class="text-[11px] font-medium">Кот</span>
+      <span>Кот</span>
     </button>
-    <button data-tab="settings" class="nav-btn-mobile flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
-      <i data-lucide="settings-2" class="w-5 h-5"></i>
-      <span class="text-[11px] font-medium">Настройки</span>
+    <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-[11px] font-semibold transition">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>Настройки</span>
     </button>
   </nav>
 
-  <!-- Модальное окно добавления/редактирования привычки -->
+  <!-- Модальное окно: Привычка -->
   <div id="habit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 fade-in">
       <div class="flex items-center justify-between mb-4">
         <h3 id="habit-modal-title" class="text-lg font-bold">Новая привычка</h3>
-        <button id="close-habit-modal" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+        <button id="close-habit-modal" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <form id="habit-form" class="space-y-4">
-        <input type="hidden" id="habit-edit-id" />
-        <div>
-          <label for="habit-name-input" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Название привычки</label>
-          <input id="habit-name-input" type="text" required placeholder="Например: 15 минут чтения"
-            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm" />
-        </div>
-        <div>
-          <label for="habit-emoji-input" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Иконка / Эмодзи</label>
-          <div class="flex gap-2 flex-wrap">
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">🏃</button>
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">🧠</button>
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">📚</button>
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">💧</button>
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">🧘</button>
-            <button type="button" class="emoji-pick w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sage-100 text-lg transition">✨</button>
-            <input id="habit-emoji-input" type="text" maxlength="2" value="✨"
-              class="w-14 h-10 text-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg" />
+        <input id="habit-id-input" type="hidden" />
+        <div class="flex gap-3">
+          <div class="w-20">
+            <label for="habit-emoji-input" class="block text-xs font-medium text-slate-500 mb-1">Иконка</label>
+            <input id="habit-emoji-input" type="text" maxlength="4" value="✨" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xl focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+          <div class="flex-1">
+            <label for="habit-name-input" class="block text-xs font-medium text-slate-500 mb-1">Название</label>
+            <input id="habit-name-input" type="text" required placeholder="Например: 8000 шагов" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
           </div>
         </div>
         <div>
-          <label for="habit-interval-input" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Частота выполнения</label>
-          <select id="habit-interval-input"
-            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sage-400 text-sm">
+          <label for="habit-interval-input" class="block text-xs font-medium text-slate-500 mb-1">Частота выполнения</label>
+          <select id="habit-interval-input" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500">
             <option value="1">Каждый день</option>
             <option value="2">Через день</option>
             <option value="3">Через 2 дня</option>
             <option value="4">Через 3 дня</option>
           </select>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-habit-modal" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
-          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">Сохранить</button>
+        <div class="flex gap-2 pt-2">
+          <button id="cancel-habit-modal" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Новый замер кота -->
+  <div id="pet-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Новый замер</h3>
+        <button id="close-pet-modal" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="pet-form" class="space-y-4">
+        <div>
+          <label for="pet-date-input" class="block text-xs font-medium text-slate-500 mb-1">Дата и время</label>
+          <input id="pet-date-input" type="datetime-local" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pet-sugar-input" class="block text-xs font-medium text-slate-500 mb-1">Сахар (ммоль/л)</label>
+            <input id="pet-sugar-input" type="number" step="0.1" min="0" placeholder="необязательно" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+          <div>
+            <label for="pet-weight-input" class="block text-xs font-medium text-slate-500 mb-1">Вес (кг)</label>
+            <input id="pet-weight-input" type="number" step="0.01" min="0" placeholder="необязательно" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">Можно заполнить только сахар или только вес (хотя бы одно поле).</p>
+        <div>
+          <label for="pet-note-input" class="block text-xs font-medium text-slate-500 mb-1">Заметка</label>
+          <textarea id="pet-note-input" rows="3" placeholder="Самочувствие, аппетит, поведение..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 resize-none"></textarea>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button id="cancel-pet-modal" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">Сохранить</button>
         </div>
       </form>
     </div>
@@ -631,80 +450,84 @@
       <h3 class="text-base font-bold mb-1">Подтверждение</h3>
       <p id="confirm-message" class="text-sm text-slate-500 dark:text-slate-400 mb-5">Удалить эту запись?</p>
       <div class="flex gap-2 justify-center">
-        <button id="confirm-cancel" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
-        <button id="confirm-ok" class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition active:scale-95">Удалить</button>
+        <button id="confirm-cancel" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">Отмена</button>
+        <button id="confirm-ok" type="button" class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition active:scale-95">Удалить</button>
       </div>
     </div>
   </div>
 
-  <!-- Контейнер для всплывающих уведомлений (тостов) -->
-  <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-full max-w-sm px-4"></div>
+  <!-- Модальное окно просмотра заметки к замеру -->
+  <div id="note-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-bold">Заметка к замеру</h3>
+          <p id="note-modal-date" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="close-note-modal" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="note-modal-body" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed min-h-[80px] max-h-[50vh] overflow-y-auto"></div>
+      <div class="flex justify-end pt-4">
+        <button id="ok-note-modal" type="button" class="px-5 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium shadow-sm transition active:scale-95">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Тост-уведомления -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    // =====================================================
-    // ДАННЫЕ И КОНСТАНТЫ
-    // =====================================================
     const STORAGE_KEY = 'my_rhythm_app_v1';
-
     const MOTIVATIONAL_QUOTES = [
-      "Дисциплина — это выбор между тем, чего ты хочешь сейчас, и тем, чего ты хочешь больше всего.",
-      "Не обязательно делать идеально — достаточно делать каждый день по чуть-чуть.",
-      "Всего 10 минут сегодня лучше, чем ноль минут в ожидании идеального понедельника.",
-      "Маленькие привычки — это сложный процент саморазвития.",
-      "Ты уже сделал главное — открыл свой трекер и позаботился о себе и своём питомце.",
-      "Один шаг за раз. Одна галочка за раз. Так строится уверенность в себе.",
-      "Забота о здоровье кота и своём ритме — лучший подарок самому себе."
+      'Маленькие шаги каждый день приводят к большим переменам.',
+      'Регулярность важнее идеальности — просто продолжайте.',
+      'Забота о себе и близких — лучший вклад в спокойный день.',
+      'Даже 1% прогресса сегодня лучше, чем 0%.',
+      'Ваш ритм уникален. Двигайтесь бережно, но уверенно.'
     ];
 
-    // Утилита для получения локальной даты в формате YYYY-MM-DD
-    function getDateKey(date = new Date()) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
+    let state = {
+      theme: 'light',
+      quoteIndex: 0,
+      petIntervalDays: 3,
+      habits: [],
+      petRecords: []
+    };
 
-    // Генерация последних N дней в формате YYYY-MM-DD (от старых к сегодняшнему)
-    function getLastNDays(n = 7) {
-      const days = [];
-      for (let i = n - 1; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        days.push(d);
-      }
-      return days;
-    }
-
-    // Данные по умолчанию при первом запуске (полностью обнулённые и без личных привычек)
-    function getDefaultState() {
-      return {
-        theme: 'light',
-        habits: [],
-        petRecords: [],
-        settings: {
-          habitTime: '09:00',
-          petIntervalDays: 3,
-          pinEnabled: false,
-          pinCode: ''
-        },
-        quoteIndex: 0
-      };
-    }
-
-    let state = loadState();
     let sugarChart = null;
     let weightChart = null;
     let confirmCallback = null;
     let allCompletedTodayFlag = false;
+    let selectedHabitDate = new Date();
+    selectedHabitDate.setHours(0, 0, 0, 0);
+    let selectedChartMonth = null; // null = все месяцы, иначе 'YYYY-MM'
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getDefaultState();
-        const parsed = JSON.parse(raw);
-        return { ...getDefaultState(), ...parsed, settings: { ...getDefaultState().settings, ...(parsed.settings || {}) } };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            theme: parsed.theme || 'light',
+            quoteIndex: typeof parsed.quoteIndex === 'number' ? parsed.quoteIndex : 0,
+            petIntervalDays: Number(parsed.petIntervalDays) > 0 ? Number(parsed.petIntervalDays) : 3,
+            habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+            petRecords: Array.isArray(parsed.petRecords) ? parsed.petRecords : []
+          };
+        } else {
+          // Демо-данные при первом запуске
+          const todayKey = getDateKey(new Date());
+          state.habits = [
+            { id: 'h1', name: 'Выпить стакан воды', emoji: '💧', interval: 1, history: { [todayKey]: true } },
+            { id: 'h2', name: '8000 шагов', emoji: '🚶‍♀️', interval: 1, history: {} },
+            { id: 'h3', name: 'Помыть поилку и кормушку', emoji: '🥣', interval: 4, history: {} }
+          ];
+          state.petRecords = [];
+        }
       } catch (e) {
-        return getDefaultState();
+        console.error('Ошибка загрузки состояния:', e);
       }
     }
 
@@ -712,186 +535,107 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('Не удалось сохранить данные в браузере', 'error');
+        console.error('Ошибка сохранения состояния:', e);
       }
     }
 
-    // =====================================================
-    // УВЕДОМЛЕНИЯ (ТОСТЫ И WEB NOTIFICATIONS)
-    // =====================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = {
-        info: 'bg-slate-800 dark:bg-white text-white dark:text-slate-900',
-        success: 'bg-sage-600 text-white',
-        warning: 'bg-amber-500 text-white',
-        error: 'bg-rose-600 text-white'
-      };
-      el.className = `toast-enter pointer-events-auto w-full px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 ${colors[type] || colors.info}`;
-      el.innerHTML = `<span class="flex-1 leading-snug">${message}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(10px)';
-        el.style.transition = 'all 0.25s ease';
-        setTimeout(() => el.remove(), 250);
-      }, 3600);
-    }
-
-    function updateNotifStatusUI() {
-      const statusEl = document.getElementById('notif-status-text');
-      const btn = document.getElementById('request-notif-btn');
-      if (!('Notification' in window)) {
-        statusEl.textContent = 'Не поддерживается в этом браузере';
-        btn.disabled = true;
-        btn.classList.add('opacity-50');
-        return;
-      }
-      if (Notification.permission === 'granted') {
-        statusEl.textContent = 'Статус: разрешены ✓';
-        btn.textContent = 'Активно';
-        btn.classList.remove('bg-sage-600', 'hover:bg-sage-700');
-        btn.classList.add('bg-emerald-600');
-      } else if (Notification.permission === 'denied') {
-        statusEl.textContent = 'Статус: заблокированы в браузере';
-        btn.textContent = 'Отклонено';
+    function applyTheme() {
+      if (state.theme === 'dark') {
+        document.documentElement.classList.add('dark');
       } else {
-        statusEl.textContent = 'Статус: ожидает разрешения';
-        btn.textContent = 'Включить';
+        document.documentElement.classList.remove('dark');
       }
+      if (sugarChart || weightChart) renderPetCharts();
     }
 
-    function sendBrowserOrToastNotification(title, body) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(title, { body });
-        } catch (e) { /* Fallback to toast */ }
-      }
-      showToast(`🔔 ${title}: ${body}`, 'success');
-    }
-
-    // =====================================================
-    // КОНФЕТТИ (ЛЁГКАЯ АНИМАЦИЯ ПРИ 100%)
-    // =====================================================
-    function triggerConfetti() {
-      const canvas = document.getElementById('confetti-canvas');
-      const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const pieces = [];
-      const colors = ['#71997e', '#9cbba5', '#f59e0b', '#fbbf24', '#60a5fa', '#f472b6'];
-      for (let i = 0; i < 70; i++) {
-        pieces.push({
-          x: Math.random() * canvas.width,
-          y: -20 - Math.random() * 100,
-          w: 6 + Math.random() * 6,
-          h: 8 + Math.random() * 8,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          vx: (Math.random() - 0.5) * 3,
-          vy: 3 + Math.random() * 4,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.15
-        });
-      }
-      let frame = 0;
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          ctx.restore();
-        });
-        frame++;
-        if (frame < 130) {
-          requestAnimationFrame(draw);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-      }
-      requestAnimationFrame(draw);
-    }
-
-    // =====================================================
-    // ТЕМА И НАВИГАЦИЯ
-    // =====================================================
-    function applyTheme(theme) {
-      const html = document.documentElement;
-      if (theme === 'dark') {
-        html.classList.add('dark');
-      } else {
-        html.classList.remove('dark');
-      }
-      state.theme = theme;
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
       saveState();
-      if (document.getElementById('tab-pet') && !document.getElementById('tab-pet').classList.contains('hidden')) {
-        renderPetCharts();
-      }
+      applyTheme();
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      // Десктоп меню
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition bg-sage-100 text-sage-800 dark:bg-sage-900/60 dark:text-sage-200';
-        } else {
-          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60';
-        }
-      });
-
-      // Мобильное меню
-      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.classList.remove('text-slate-400', 'dark:text-slate-500');
-          btn.classList.add('text-sage-600', 'dark:text-sage-400');
-        } else {
-          btn.classList.add('text-slate-400', 'dark:text-slate-500');
-          btn.classList.remove('text-sage-600', 'dark:text-sage-400');
-        }
-      });
-
-      if (tabName === 'pet') {
-        setTimeout(() => renderPetCharts(), 50);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function getDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
-    // =====================================================
-    // МОДУЛЬ 1: ТРЕКЕР ПРИВЫЧЕК
-    // =====================================================
+    function getLastNDays(n = 7, endDate = new Date()) {
+      const days = [];
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date(endDate);
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - i);
+        days.push(d);
+      }
+      return days;
+    }
+
+    function isSameDay(a, b) {
+      return a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate();
+    }
+
+    function pluralDays(n) {
+      const abs = Math.abs(n) % 100;
+      const last = abs % 10;
+      if (abs >= 11 && abs <= 19) return 'дней';
+      if (last === 1) return 'день';
+      if (last >= 2 && last <= 4) return 'дня';
+      return 'дней';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function getHabitInterval(habit) {
-      return Math.max(1, parseInt(habit.intervalDays || 1, 10));
+      const val = Number(habit.interval);
+      return val >= 1 ? val : 1;
     }
 
-    // Проверка, запланирована ли привычка на сегодня по её частоте
-    function getHabitScheduleInfo(habit) {
+    function calculateStreak(habit) {
       const interval = getHabitInterval(habit);
-      const todayKey = getDateKey(new Date());
-      if (habit.history[todayKey]) {
+      if (interval > 1) {
+        return Object.values(habit.history || {}).filter(Boolean).length;
+      }
+      let streak = 0;
+      const d = new Date(selectedHabitDate);
+      d.setHours(0, 0, 0, 0);
+      while (habit.history && habit.history[getDateKey(d)]) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function getHabitScheduleInfo(habit, refDate = selectedHabitDate) {
+      const interval = getHabitInterval(habit);
+      const refKey = getDateKey(refDate);
+      const history = habit.history || {};
+      if (history[refKey]) {
         return { isDueToday: true, doneToday: true, daysLeft: 0 };
       }
       if (interval === 1) {
         return { isDueToday: true, doneToday: false, daysLeft: 0 };
       }
-      const dates = Object.keys(habit.history).filter(k => habit.history[k]).sort();
-      if (dates.length === 0) {
+      const prevDates = Object.keys(history)
+        .filter(k => history[k] && k < refKey)
+        .sort();
+      if (prevDates.length === 0) {
         return { isDueToday: true, doneToday: false, daysLeft: 0 };
       }
-      const lastKey = dates[dates.length - 1];
+      const lastKey = prevDates[prevDates.length - 1];
       const [y, m, d] = lastKey.split('-').map(Number);
       const lastDate = new Date(y, m - 1, d);
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      const diffDays = Math.round((todayStart.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+      const refStart = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+      const diffDays = Math.round((refStart.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
       const daysLeft = interval - diffDays;
       return {
         isDueToday: daysLeft <= 0,
@@ -900,32 +644,75 @@
       };
     }
 
-    function calculateStreak(habit) {
-      const interval = getHabitInterval(habit);
-      if (interval > 1) {
-        // Для привычек с интервалом считаем общее число выполнений
-        return Object.keys(habit.history).filter(k => habit.history[k]).length;
-      }
-      const todayKey = getDateKey(new Date());
-      let streak = 0;
-      const d = new Date();
-      // Если сегодня ещё не отмечено, начинаем проверку со вчерашнего дня
-      if (!habit.history[todayKey]) {
-        d.setDate(d.getDate() - 1);
-      }
-      while (habit.history[getDateKey(d)]) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-      }
-      return streak;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium fade-in ${color}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
     }
 
+    function openConfirm(message, onOk) {
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // ==================== НАВИГАЦИЯ ====================
+    function switchTab(tab) {
+      ['habits', 'pet', 'settings'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition ${
+          active
+            ? 'bg-sage-600 text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        }`;
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.className = `nav-btn-mobile flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-[11px] font-semibold transition ${
+          active
+            ? 'text-sage-600 dark:text-sage-400 bg-sage-50 dark:bg-sage-950/60'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+      if (tab === 'pet') renderPetSection();
+      if (tab === 'settings') {
+        document.getElementById('pet-interval-input').value = state.petIntervalDays;
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== РЕНДЕР ПРИВЫЧЕК ====================
     function renderDatesHeader() {
       const now = new Date();
-      const options = { weekday: 'long', day: 'numeric', month: 'long' };
-      const formatted = now.toLocaleDateString('ru-RU', options);
-      document.getElementById('today-date-full').textContent = formatted;
-      document.getElementById('mobile-date-label').textContent = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+      now.setHours(0, 0, 0, 0);
+      const isToday = isSameDay(selectedHabitDate, now);
+      const formatted = selectedHabitDate.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('today-date-full').textContent = isToday ? formatted : `${formatted} (прошлый день)`;
+      document.getElementById('mobile-date-label').textContent = selectedHabitDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+
+      document.getElementById('habit-date-today').textContent = isToday
+        ? 'Сегодня'
+        : selectedHabitDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+      document.getElementById('habit-date-next').disabled = isToday;
+      document.getElementById('progress-label-title').textContent = isToday
+        ? 'Прогресс за сегодня'
+        : `Прогресс за ${selectedHabitDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
     }
 
     function renderQuote() {
@@ -936,40 +723,55 @@
     function renderHabits() {
       const list = document.getElementById('habits-list');
       const empty = document.getElementById('habits-empty');
-      const todayKey = getDateKey(new Date());
-      const last7 = getLastNDays(7);
+      const upcomingWrap = document.getElementById('habits-upcoming-wrap');
+      const upcomingList = document.getElementById('habits-upcoming-list');
+      const upcomingCount = document.getElementById('habits-upcoming-count');
+      const refKey = getDateKey(selectedHabitDate);
+      const last7 = getLastNDays(7, selectedHabitDate);
       const dayNamesShort = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+      renderDatesHeader();
 
       if (state.habits.length === 0) {
         list.innerHTML = '';
+        upcomingWrap.classList.add('hidden');
         empty.classList.remove('hidden');
       } else {
         empty.classList.add('hidden');
-        list.innerHTML = state.habits.map(habit => {
-          const isDoneToday = !!habit.history[todayKey];
+        const activeHabits = [];
+        const upcomingHabits = [];
+
+        state.habits.forEach(habit => {
+          const schedule = getHabitScheduleInfo(habit, selectedHabitDate);
+          if (schedule.isDueToday || schedule.doneToday) {
+            activeHabits.push({ habit, schedule });
+          } else {
+            upcomingHabits.push({ habit, schedule });
+          }
+        });
+
+        list.innerHTML = activeHabits.map(({ habit }) => {
+          const isDoneToday = !!(habit.history && habit.history[refKey]);
           const streak = calculateStreak(habit);
           const interval = getHabitInterval(habit);
-          const schedule = getHabitScheduleInfo(habit);
           const freqLabel = interval === 1 ? '' : (interval === 2 ? 'Через день' : `Через ${interval - 1} ${pluralDays(interval - 1)}`);
           const statusBadge = interval === 1
             ? `🔥 ${streak} ${pluralDays(streak)} подряд`
             : isDoneToday
               ? `✓ Выполнено (всего: ${streak})`
-              : schedule.isDueToday
-                ? `📅 Пора выполнить (всего: ${streak})`
-                : `⏳ Через ${schedule.daysLeft} ${pluralDays(schedule.daysLeft)}`;
+              : `📅 Пора выполнить (всего: ${streak})`;
 
           const miniGrid = last7.map(d => {
             const key = getDateKey(d);
-            const done = !!habit.history[key];
-            const isToday = key === todayKey;
+            const done = !!(habit.history && habit.history[key]);
+            const isSelected = key === refKey;
             return `
               <div class="flex flex-col items-center gap-1" title="${d.toLocaleDateString('ru-RU')}">
-                <span class="text-[10px] ${isToday ? 'font-bold text-sage-600 dark:text-sage-400' : 'text-slate-400'}">${dayNamesShort[d.getDay()]}</span>
+                <span class="text-[10px] ${isSelected ? 'font-bold text-sage-600 dark:text-sage-400' : 'text-slate-400'}">${dayNamesShort[d.getDay()]}</span>
                 <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg flex items-center justify-center transition-colors ${
                   done
                     ? 'bg-sage-500 text-white'
-                    : isToday
+                    : isSelected
                       ? 'bg-slate-100 dark:bg-slate-800 border-2 border-dashed border-sage-300 dark:border-sage-700'
                       : 'bg-slate-100 dark:bg-slate-800'
                 }">
@@ -980,9 +782,9 @@
           }).join('');
 
           return `
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border ${isDoneToday ? 'border-sage-300/80 dark:border-sage-700/70' : 'border-slate-200/70 dark:border-slate-800'} shadow-sm transition-all hover:shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${!schedule.isDueToday && !isDoneToday ? 'opacity-80' : ''}">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border ${isDoneToday ? 'border-sage-300/80 dark:border-sage-700/70' : 'border-slate-200/70 dark:border-slate-800'} shadow-sm transition-all hover:shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="flex items-center gap-3.5 min-w-0">
-                <button data-toggle-habit="${habit.id}" class="checkbox-pop w-9 h-9 rounded-2xl border-2 flex items-center justify-center shrink-0 transition-colors ${
+                <button data-toggle-habit="${habit.id}" type="button" class="checkbox-pop w-9 h-9 rounded-2xl border-2 flex items-center justify-center shrink-0 transition-colors ${
                   isDoneToday
                     ? 'bg-sage-500 border-sage-500 text-white check-done'
                     : 'border-slate-300 dark:border-slate-600 hover:border-sage-400 bg-slate-50 dark:bg-slate-800'
@@ -1007,10 +809,10 @@
               <div class="flex items-center justify-between lg:justify-end gap-4 pl-12 lg:pl-0">
                 <div class="flex items-center gap-1.5 sm:gap-2">${miniGrid}</div>
                 <div class="flex items-center gap-1">
-                  <button data-edit-habit="${habit.id}" class="p-2 rounded-xl text-slate-400 hover:text-sage-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Редактировать">
+                  <button data-edit-habit="${habit.id}" type="button" class="p-2 rounded-xl text-slate-400 hover:text-sage-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Редактировать">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
-                  <button data-delete-habit="${habit.id}" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить">
+                  <button data-delete-habit="${habit.id}" type="button" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </div>
@@ -1018,12 +820,43 @@
             </div>
           `;
         }).join('');
+
+        if (upcomingHabits.length > 0) {
+          upcomingWrap.classList.remove('hidden');
+          upcomingCount.textContent = upcomingHabits.length;
+          upcomingList.innerHTML = upcomingHabits.map(({ habit, schedule }) => {
+            const interval = getHabitInterval(habit);
+            const freqLabel = interval === 2 ? 'Через день' : `Через ${interval - 1} ${pluralDays(interval - 1)}`;
+            return `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-base">${habit.emoji || '✨'}</span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300 truncate">${escapeHtml(habit.name)}</p>
+                    <p class="text-[11px] text-slate-400">${freqLabel} • ⏳ Через ${schedule.daysLeft} ${pluralDays(schedule.daysLeft)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-edit-habit="${habit.id}" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-sage-600 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition" title="Редактировать">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-delete-habit="${habit.id}" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          upcomingWrap.classList.add('hidden');
+        }
       }
-      // Прогресс-бар за сегодня (считаем только привычки, запланированные на сегодня или уже выполненные сегодня)
-      const dueHabits = state.habits.filter(h => getHabitScheduleInfo(h).isDueToday);
+
+      const dueHabits = state.habits.filter(h => getHabitScheduleInfo(h, selectedHabitDate).isDueToday);
       const total = dueHabits.length;
-      const doneCount = dueHabits.filter(h => !!h.history[todayKey]).length;
+      const doneCount = dueHabits.filter(h => !!(h.history && h.history[refKey])).length;
       const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+      const isToday = isSameDay(selectedHabitDate, new Date());
 
       document.getElementById('progress-percent').textContent = `${percent}%`;
       document.getElementById('progress-count').textContent = `${doneCount} из ${total} выполнено`;
@@ -1031,14 +864,13 @@
 
       const hint = document.getElementById('progress-hint');
       if (total > 0 && doneCount === total) {
-        hint.textContent = '🎉 Великолепно! Все привычки на сегодня выполнены!';
-        if (!allCompletedTodayFlag) {
+        hint.textContent = isToday ? '🎉 Великолепно! Все привычки на сегодня выполнены!' : '🎉 Все привычки за этот день выполнены!';
+        if (isToday && !allCompletedTodayFlag) {
           allCompletedTodayFlag = true;
-          triggerConfetti();
           showToast('Все привычки на сегодня выполнены! Так держать 🎉', 'success');
         }
       } else {
-        allCompletedTodayFlag = false;
+        if (isToday) allCompletedTodayFlag = false;
         hint.textContent = doneCount === 0
           ? 'Начните с самой простой привычки — это задаст хороший темп.'
           : 'Отличное начало! Продолжайте в том же духе.';
@@ -1047,117 +879,74 @@
       lucide.createIcons();
     }
 
-    function pluralDays(n) {
-      const mod10 = n % 10, mod100 = n % 100;
-      if (mod10 === 1 && mod100 !== 11) return 'день';
-      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'дня';
-      return 'дней';
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    // Модальное окно привычки
     function openHabitModal(habit = null) {
-      const modal = document.getElementById('habit-modal');
-      const title = document.getElementById('habit-modal-title');
-      const editId = document.getElementById('habit-edit-id');
-      const nameInput = document.getElementById('habit-name-input');
-      const emojiInput = document.getElementById('habit-emoji-input');
-      const intervalInput = document.getElementById('habit-interval-input');
-
-      if (habit) {
-        title.textContent = 'Редактировать привычку';
-        editId.value = habit.id;
-        nameInput.value = habit.name;
-        emojiInput.value = habit.emoji || '✨';
-        intervalInput.value = String(habit.intervalDays || 1);
-      } else {
-        title.textContent = 'Новая привычка';
-        editId.value = '';
-        nameInput.value = '';
-        emojiInput.value = '✨';
-        intervalInput.value = '1';
-      }
-      modal.classList.remove('hidden');
-      setTimeout(() => nameInput.focus(), 50);
+      document.getElementById('habit-modal-title').textContent = habit ? 'Редактировать привычку' : 'Новая привычка';
+      document.getElementById('habit-id-input').value = habit ? habit.id : '';
+      document.getElementById('habit-emoji-input').value = habit ? (habit.emoji || '✨') : '✨';
+      document.getElementById('habit-name-input').value = habit ? habit.name : '';
+      document.getElementById('habit-interval-input').value = habit ? String(getHabitInterval(habit)) : '1';
+      document.getElementById('habit-modal').classList.remove('hidden');
+      document.getElementById('habit-name-input').focus();
     }
 
     function closeHabitModal() {
       document.getElementById('habit-modal').classList.add('hidden');
     }
 
-    // =====================================================
-    // МОДУЛЬ 2: ЗДОРОВЬЕ ПИТОМЦА (КОТ)
-    // =====================================================
-    function setDefaultPetDateTime() {
-      const now = new Date();
-      const offset = now.getTimezoneOffset() * 60000;
-      document.getElementById('pet-datetime').value = new Date(now.getTime() - offset).toISOString().slice(0, 16);
-    }
-
-    function getSugarBadgeClass(sugar, meal) {
-      // Мягкая цветовая индикация: для кошек норма натощак примерно 3.3–6.5 ммоль/л
-      if (sugar < 3.0 || sugar > 9.0) {
-        return 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
-      }
-      if ((meal === 'before' && sugar > 6.5) || (meal === 'after' && sugar > 7.5)) {
-        return 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
-      }
-      return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
-    }
-
+    // ==================== РЕНДЕР ЗДОРОВЬЯ КОТА ====================
     function renderPetSection() {
       const sorted = [...state.petRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
-      const tbody = document.getElementById('pet-history-body');
-      const empty = document.getElementById('pet-history-empty');
-      const intervalDays = parseInt(state.settings.petIntervalDays || 3, 10);
-
-      document.getElementById('pet-interval-label').textContent = `${intervalDays} ${pluralDays(intervalDays)}`;
-
-      // Карточка напоминания
       const card = document.getElementById('pet-reminder-card');
       const iconBox = document.getElementById('pet-reminder-icon');
       const titleEl = document.getElementById('pet-reminder-title');
       const descEl = document.getElementById('pet-reminder-desc');
+      const intervalDays = Number(state.petIntervalDays) || 3;
 
       if (sorted.length === 0) {
         titleEl.textContent = 'Сделайте первый замер';
-        descEl.textContent = `Рекомендуется проверять уровень сахара раз в ${intervalDays} дня.`;
+        descEl.textContent = `Рекомендуется проверять уровень сахара раз в ${intervalDays} ${pluralDays(intervalDays)}.`;
         document.getElementById('pet-last-sugar').textContent = '—';
         document.getElementById('pet-last-weight').textContent = '—';
       } else {
-        const last = sorted[0];
-        const lastDate = new Date(last.date);
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        const lastStart = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
-        const diffDays = Math.round((todayStart.getTime() - lastStart.getTime()) / (1000 * 60 * 60 * 24));
-        const daysLeft = intervalDays - diffDays;
-
         const lastSugarRec = sorted.find(r => r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar)));
         const lastWeightRec = sorted.find(r => r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight)));
 
         document.getElementById('pet-last-sugar').textContent = lastSugarRec ? `${Number(lastSugarRec.sugar).toFixed(1)} ммоль/л` : '—';
         document.getElementById('pet-last-weight').textContent = lastWeightRec ? `${Number(lastWeightRec.weight).toFixed(2)} кг` : '—';
 
-        const lastDateStr = lastDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-
-        if (daysLeft <= 0) {
-          card.className = 'rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/50';
-          iconBox.className = 'w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0';
-          titleEl.textContent = 'Пора замерить сахар коту!';
-          descEl.textContent = `Последний замер был ${lastDateStr} (${diffDays} ${pluralDays(diffDays)} назад).`;
+        if (!lastSugarRec) {
+          card.className = 'rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/50';
+          iconBox.className = 'w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0';
+          titleEl.textContent = 'Добавьте первый замер сахара';
+          descEl.textContent = `Интервал напоминания (${intervalDays} ${pluralDays(intervalDays)}) считается именно по замерам сахара.`;
         } else {
-          card.className = 'rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-sage-50/90 dark:bg-sage-950/30 border-sage-200/80 dark:border-sage-800/50';
-          iconBox.className = 'w-12 h-12 rounded-2xl bg-sage-100 dark:bg-sage-900/50 text-sage-600 dark:text-sage-300 flex items-center justify-center shrink-0';
-          titleEl.textContent = `Следующий замер через ${daysLeft} ${pluralDays(daysLeft)}`;
-          descEl.textContent = `Последний замер был ${lastDateStr}. Всё идёт по графику.`;
+          const lastDate = new Date(lastSugarRec.date);
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          const lastStart = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
+          const diffDays = Math.round((todayStart.getTime() - lastStart.getTime()) / (1000 * 60 * 60 * 24));
+          const daysLeft = intervalDays - diffDays;
+          const lastDateStr = lastDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+          if (daysLeft <= 0) {
+            card.className = 'rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/50';
+            iconBox.className = 'w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0';
+            titleEl.textContent = 'Пора замерить сахар коту!';
+            descEl.textContent = `Последний замер сахара был ${lastDateStr} (${diffDays} ${pluralDays(diffDays)} назад).`;
+          } else {
+            card.className = 'rounded-3xl p-5 border shadow-sm transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-sage-50/90 dark:bg-sage-950/30 border-sage-200/80 dark:border-sage-800/50';
+            iconBox.className = 'w-12 h-12 rounded-2xl bg-sage-100 dark:bg-sage-900/50 text-sage-600 dark:text-sage-300 flex items-center justify-center shrink-0';
+            titleEl.textContent = `Следующий замер сахара через ${daysLeft} ${pluralDays(daysLeft)}`;
+            descEl.textContent = `Последний замер сахара был ${lastDateStr}. Всё идёт по графику.`;
+          }
         }
       }
 
       // Таблица истории
+      const tbody = document.getElementById('pet-history-body');
+      const empty = document.getElementById('pet-history-empty');
+      document.getElementById('pet-records-count').textContent = `${sorted.length} записей`;
+
       if (sorted.length === 0) {
         tbody.innerHTML = '';
         empty.classList.remove('hidden');
@@ -1165,30 +954,22 @@
         empty.classList.add('hidden');
         tbody.innerHTML = sorted.map(rec => {
           const d = new Date(rec.date);
-          const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
-          const timeStr = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          const dateStr = d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
           const hasSugar = rec.sugar !== null && rec.sugar !== undefined && rec.sugar !== '' && !isNaN(Number(rec.sugar));
           const hasWeight = rec.weight !== null && rec.weight !== undefined && rec.weight !== '' && !isNaN(Number(rec.weight));
-          const mealLabel = hasSugar ? (rec.meal === 'before' ? 'До еды' : 'После еды') : '—';
-          const badgeClass = hasSugar ? getSugarBadgeClass(Number(rec.sugar), rec.meal) : '';
-
           return `
-            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-              <td class="py-3 px-3 whitespace-nowrap">
-                <span class="font-medium text-slate-800 dark:text-slate-100">${dateStr}</span>
-                <span class="text-xs text-slate-400 ml-1">${timeStr}</span>
-              </td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                ${hasSugar
-                  ? `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold ${badgeClass}">${Number(rec.sugar).toFixed(1)} ммоль/л</span>`
-                  : `<span class="text-slate-400">—</span>`
+            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 whitespace-nowrap text-xs font-medium">${dateStr}</td>
+              <td class="py-3 px-3 whitespace-nowrap font-semibold ${hasSugar ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${hasSugar ? `${Number(rec.sugar).toFixed(1)} ммоль/л` : '—'}</td>
+              <td class="py-3 px-3 whitespace-nowrap font-medium ${hasWeight ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">${hasWeight ? `${Number(rec.weight).toFixed(2)} кг` : '—'}</td>
+              <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-[200px]">
+                ${rec.note
+                  ? `<button type="button" data-view-note="${rec.id}" class="text-left w-full truncate hover:text-sage-600 dark:hover:text-sage-400 underline decoration-dotted underline-offset-2 cursor-pointer" title="Нажмите, чтобы прочитать полностью">${escapeHtml(rec.note)}</button>`
+                  : '—'
                 }
               </td>
-              <td class="py-3 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">${mealLabel}</td>
-              <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">${hasWeight ? `${Number(rec.weight).toFixed(2)} кг` : '—'}</td>
-              <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-[200px] truncate" title="${escapeHtml(rec.note || '')}">${escapeHtml(rec.note || '—')}</td>
               <td class="py-3 px-3 text-right">
-                <button data-delete-pet="${rec.id}" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить запись">
+                <button data-delete-pet="${rec.id}" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Удалить">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </td>
@@ -1197,185 +978,173 @@
         }).join('');
       }
 
-      lucide.createIcons();
       renderPetCharts();
+      lucide.createIcons();
+    }
+
+    function getAvailableChartMonths() {
+      const set = new Set();
+      state.petRecords.forEach(r => {
+        const d = new Date(r.date);
+        if (!isNaN(d.getTime())) {
+          set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+      });
+      return Array.from(set).sort();
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (!monthKey) return 'Все месяцы';
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(y, m - 1, 1);
+      const str = d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      return str.charAt(0).toUpperCase() + str.slice(1);
     }
 
     function renderPetCharts() {
-      const sortedAsc = [...state.petRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
-      const sugarRecords = sortedAsc.filter(r => r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar)));
-      const weightRecords = sortedAsc.filter(r => r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight)));
-
-      const sugarLabels = sugarRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
-      const sugarData = sugarRecords.map(r => Number(r.sugar));
-
-      const weightLabels = weightRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
-      const weightData = weightRecords.map(r => Number(r.weight));
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
-      const textColor = isDark ? '#94a3b8' : '#64748b';
-
-      const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
-          y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
-        }
-      };
-
-      const sugarCtx = document.getElementById('sugar-chart').getContext('2d');
-      if (sugarChart) sugarChart.destroy();
-      sugarChart = new Chart(sugarCtx, {
-        type: 'line',
-        data: {
-          labels: sugarLabels,
-          datasets: [{
-            label: 'Сахар (ммоль/л)',
-            data: sugarData,
-            borderColor: '#517d60',
-            backgroundColor: 'rgba(81, 125, 96, 0.15)',
-            borderWidth: 2.5,
-            pointBackgroundColor: '#517d60',
-            pointRadius: 4,
-            fill: true,
-            tension: 0.35
-          }]
-        },
-        options: commonOptions
-      });
-
-      const weightCtx = document.getElementById('weight-chart').getContext('2d');
-      if (weightChart) weightChart.destroy();
-      weightChart = new Chart(weightCtx, {
-        type: 'line',
-        data: {
-          labels: weightLabels,
-          datasets: [{
-            label: 'Вес (кг)',
-            data: weightData,
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2, 132, 199, 0.12)',
-            borderWidth: 2.5,
-            pointBackgroundColor: '#0284c7',
-            pointRadius: 4,
-            fill: true,
-            tension: 0.35
-          }]
-        },
-        options: commonOptions
-      });
-    }
-
-    // =====================================================
-    // МОДУЛЬ 3: PIN-КОД И НАСТРОЙКИ
-    // =====================================================
-    let enteredPin = '';
-
-    function updatePinDots() {
-      const dots = document.querySelectorAll('#pin-dots span');
-      dots.forEach((dot, i) => {
-        if (i < enteredPin.length) {
-          dot.classList.add('bg-sage-600', 'border-sage-600', 'scale-110');
-          dot.classList.remove('border-slate-300', 'dark:border-slate-600');
-        } else {
-          dot.classList.remove('bg-sage-600', 'border-sage-600', 'scale-110');
-          dot.classList.add('border-slate-300', 'dark:border-slate-600');
-        }
-      });
-    }
-
-    function showLockScreen() {
-      enteredPin = '';
-      updatePinDots();
-      document.getElementById('pin-error').textContent = '';
-      document.getElementById('lock-screen').classList.remove('hidden');
-    }
-
-    function renderSettings() {
-      document.getElementById('setting-habit-time').value = state.settings.habitTime || '09:00';
-      document.getElementById('setting-pet-interval').value = String(state.settings.petIntervalDays || 3);
-
-      const pinToggle = document.getElementById('pin-toggle');
-      const pinSetupBox = document.getElementById('pin-setup-box');
-      const pinDesc = document.getElementById('pin-status-desc');
-      const lockNowMobile = document.getElementById('lock-now-mobile');
-
-      pinToggle.checked = !!state.settings.pinEnabled;
-      if (state.settings.pinEnabled) {
-        pinSetupBox.classList.remove('hidden');
-        pinDesc.textContent = state.settings.pinCode ? 'Активна (4-значный код установлен)' : 'Включена — задайте код ниже';
-        if (state.settings.pinCode) lockNowMobile.classList.remove('hidden');
-      } else {
-        pinSetupBox.classList.add('hidden');
-        pinDesc.textContent = 'Выключена';
-        lockNowMobile.classList.add('hidden');
+      const months = getAvailableChartMonths();
+      if (selectedChartMonth && !months.includes(selectedChartMonth)) {
+        selectedChartMonth = null;
       }
+      document.getElementById('chart-month-label').textContent = formatMonthLabel(selectedChartMonth);
 
-      updateNotifStatusUI();
+      const filtered = [...state.petRecords]
+        .filter(r => {
+          if (!selectedChartMonth) return true;
+          const d = new Date(r.date);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === selectedChartMonth;
+        })
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      const sugarRecords = filtered.filter(r => r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar)));
+      const weightRecords = filtered.filter(r => r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight)));
+
+      const isDark = state.theme === 'dark';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      if (sugarChart) sugarChart.destroy();
+      const sCtx = document.getElementById('sugar-chart').getContext('2d');
+      sugarChart = new Chart(sCtx, {
+        type: 'line',
+        data: {
+          labels: sugarRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })),
+          datasets: [{
+            label: 'Сахар',
+            data: sugarRecords.map(r => Number(r.sugar)),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor } }
+          }
+        }
+      });
+
+      if (weightChart) weightChart.destroy();
+      const wCtx = document.getElementById('weight-chart').getContext('2d');
+      weightChart = new Chart(wCtx, {
+        type: 'line',
+        data: {
+          labels: weightRecords.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })),
+          datasets: [{
+            label: 'Вес',
+            data: weightRecords.map(r => Number(r.weight)),
+            borderColor: '#0ea5e9',
+            backgroundColor: 'rgba(14, 165, 233, 0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor } }
+          }
+        }
+      });
     }
 
-    function openConfirm(message, onConfirm) {
-      document.getElementById('confirm-message').textContent = message;
-      confirmCallback = onConfirm;
-      document.getElementById('confirm-modal').classList.remove('hidden');
+    function openPetModal() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('pet-date-input').value = now.toISOString().slice(0, 16);
+      document.getElementById('pet-sugar-input').value = '';
+      document.getElementById('pet-weight-input').value = '';
+      document.getElementById('pet-note-input').value = '';
+      document.getElementById('pet-modal').classList.remove('hidden');
     }
 
-    // =====================================================
-    // ИНИЦИАЛИЗАЦИЯ И СОБЫТИЯ
-    // =====================================================
-    function init() {
-      applyTheme(state.theme || 'light');
-      renderDatesHeader();
+    function closePetModal() {
+      document.getElementById('pet-modal').classList.add('hidden');
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
       renderQuote();
       renderHabits();
-      setDefaultPetDateTime();
-      renderPetSection();
-      renderSettings();
-
-      // Если включен PIN и код задан — блокируем экран при входе
-      if (state.settings.pinEnabled && state.settings.pinCode) {
-        showLockScreen();
-      }
+      switchTab('habits');
 
       // Навигация
-      document.querySelectorAll('[data-tab]').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.nav));
       });
 
-      // Смена темы
-      const toggleTheme = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-      document.getElementById('theme-toggle-desktop').addEventListener('click', toggleTheme);
+      // Тема
       document.getElementById('theme-toggle-mobile').addEventListener('click', toggleTheme);
+      document.getElementById('theme-toggle-desktop').addEventListener('click', toggleTheme);
 
-      // Новая фраза дня
-      document.getElementById('new-quote-btn').addEventListener('click', () => {
-        state.quoteIndex = (state.quoteIndex + 1) % MOTIVATIONAL_QUOTES.length;
+      // Цитата
+      document.getElementById('next-quote-btn').addEventListener('click', () => {
+        state.quoteIndex++;
         saveState();
         renderQuote();
       });
 
-      // Открытие/закрытие модалки привычки
+      // Переключение даты в трекере привычек
+      document.getElementById('habit-date-prev').addEventListener('click', () => {
+        selectedHabitDate.setDate(selectedHabitDate.getDate() - 1);
+        renderHabits();
+      });
+      document.getElementById('habit-date-today').addEventListener('click', () => {
+        selectedHabitDate = new Date();
+        selectedHabitDate.setHours(0, 0, 0, 0);
+        renderHabits();
+      });
+      document.getElementById('habit-date-next').addEventListener('click', () => {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        if (!isSameDay(selectedHabitDate, now)) {
+          selectedHabitDate.setDate(selectedHabitDate.getDate() + 1);
+          renderHabits();
+        }
+      });
+
+      // Модалка привычки
       document.getElementById('open-add-habit-btn').addEventListener('click', () => openHabitModal());
       document.getElementById('close-habit-modal').addEventListener('click', closeHabitModal);
       document.getElementById('cancel-habit-modal').addEventListener('click', closeHabitModal);
-
-      // Выбор эмодзи
-      document.querySelectorAll('.emoji-pick').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('habit-emoji-input').value = btn.textContent;
-        });
-      });
-
-      // Сохранение привычки
       document.getElementById('habit-form').addEventListener('submit', e => {
         e.preventDefault();
-        const id = document.getElementById('habit-edit-id').value;
+        const id = document.getElementById('habit-id-input').value;
         const name = document.getElementById('habit-name-input').value.trim();
         const emoji = document.getElementById('habit-emoji-input').value.trim() || '✨';
-        const intervalDays = parseInt(document.getElementById('habit-interval-input').value, 10) || 1;
+        const interval = Number(document.getElementById('habit-interval-input').value) || 1;
         if (!name) return;
 
         if (id) {
@@ -1383,11 +1152,17 @@
           if (habit) {
             habit.name = name;
             habit.emoji = emoji;
-            habit.intervalDays = intervalDays;
-            showToast('Привычка обновлена', 'success');
+            habit.interval = interval;
           }
+          showToast('Привычка обновлена', 'success');
         } else {
-          state.habits.push({ id: 'h_' + Date.now(), name, emoji, intervalDays, history: {} });
+          state.habits.push({
+            id: 'h_' + Date.now(),
+            name,
+            emoji,
+            interval,
+            history: {}
+          });
           showToast('Привычка добавлена', 'success');
         }
         saveState();
@@ -1395,15 +1170,19 @@
         renderHabits();
       });
 
-      // Делегирование кликов по списку привычек
+      // Клики по списку привычек
       document.getElementById('habits-list').addEventListener('click', e => {
         const toggleBtn = e.target.closest('[data-toggle-habit]');
         if (toggleBtn) {
           const habit = state.habits.find(h => h.id === toggleBtn.dataset.toggleHabit);
           if (habit) {
-            const todayKey = getDateKey(new Date());
-            habit.history[todayKey] = !habit.history[todayKey];
-            if (!habit.history[todayKey]) delete habit.history[todayKey];
+            if (!habit.history) habit.history = {};
+            const refKey = getDateKey(selectedHabitDate);
+            if (habit.history[refKey]) {
+              delete habit.history[refKey];
+            } else {
+              habit.history[refKey] = true;
+            }
             saveState();
             renderHabits();
           }
@@ -1427,49 +1206,100 @@
         }
       });
 
-      // Переключатель До еды / После еды
-      document.querySelectorAll('.meal-toggle').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = btn.dataset.meal;
-          document.getElementById('pet-meal').value = val;
-          document.querySelectorAll('.meal-toggle').forEach(b => {
-            if (b.dataset.meal === val) {
-              b.className = 'meal-toggle py-1.5 px-2 rounded-xl text-xs font-semibold transition bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm';
-            } else {
-              b.className = 'meal-toggle py-1.5 px-2 rounded-xl text-xs font-semibold transition text-slate-500 dark:text-slate-400';
-            }
+      // Клики по свёрнутому списку запланированных
+      document.getElementById('habits-upcoming-list').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-habit]');
+        if (editBtn) {
+          const habit = state.habits.find(h => h.id === editBtn.dataset.editHabit);
+          if (habit) openHabitModal(habit);
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-habit]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteHabit;
+          openConfirm('Удалить эту привычку и всю её историю?', () => {
+            state.habits = state.habits.filter(h => h.id !== id);
+            saveState();
+            renderHabits();
+            showToast('Привычка удалена');
           });
-        });
+        }
       });
 
-      // Сохранение замера кота
+      // Модалка замера кота
+      document.getElementById('open-add-pet-btn').addEventListener('click', openPetModal);
+      document.getElementById('close-pet-modal').addEventListener('click', closePetModal);
+      document.getElementById('cancel-pet-modal').addEventListener('click', closePetModal);
       document.getElementById('pet-form').addEventListener('submit', e => {
         e.preventDefault();
-        const sugarRaw = document.getElementById('pet-sugar').value.trim();
-        const weightRaw = document.getElementById('pet-weight').value.trim();
-        const sugar = sugarRaw === '' ? null : parseFloat(sugarRaw);
-        const weight = weightRaw === '' ? null : parseFloat(weightRaw);
-        const meal = document.getElementById('pet-meal').value;
-        const date = document.getElementById('pet-datetime').value;
-        const note = document.getElementById('pet-note').value.trim();
+        const dateVal = document.getElementById('pet-date-input').value;
+        const sugarRaw = document.getElementById('pet-sugar-input').value.trim();
+        const weightRaw = document.getElementById('pet-weight-input').value.trim();
+        const note = document.getElementById('pet-note-input').value.trim();
 
-        if (!date || (sugar === null && weight === null)) {
-          showToast('Укажите дату и хотя бы сахар или вес', 'warning');
+        if (!sugarRaw && !weightRaw) {
+          showToast('Укажите сахар или вес (хотя бы одно поле)', 'error');
           return;
         }
 
-        state.petRecords.push({ id: 'p_' + Date.now(), date, sugar, meal, weight, note });
+        state.petRecords.push({
+          id: 'p_' + Date.now(),
+          date: dateVal ? new Date(dateVal).toISOString() : new Date().toISOString(),
+          sugar: sugarRaw !== '' ? Number(sugarRaw) : null,
+          weight: weightRaw !== '' ? Number(weightRaw) : null,
+          note
+        });
         saveState();
-        document.getElementById('pet-sugar').value = '';
-        document.getElementById('pet-weight').value = '';
-        document.getElementById('pet-note').value = '';
-        setDefaultPetDateTime();
+        closePetModal();
         renderPetSection();
-        showToast('Замер сохранён в дневник питомца', 'success');
+        showToast('Замер сохранён', 'success');
       });
 
-      // Удаление замера кота
+      // Фильтр графиков по месяцам
+      document.getElementById('chart-month-prev').addEventListener('click', () => {
+        const months = getAvailableChartMonths();
+        if (months.length === 0) return;
+        if (!selectedChartMonth) {
+          selectedChartMonth = months[months.length - 1];
+        } else {
+          const idx = months.indexOf(selectedChartMonth);
+          if (idx > 0) selectedChartMonth = months[idx - 1];
+        }
+        renderPetCharts();
+      });
+      document.getElementById('chart-month-next').addEventListener('click', () => {
+        const months = getAvailableChartMonths();
+        if (months.length === 0 || !selectedChartMonth) return;
+        const idx = months.indexOf(selectedChartMonth);
+        if (idx < months.length - 1) {
+          selectedChartMonth = months[idx + 1];
+        } else {
+          selectedChartMonth = null;
+        }
+        renderPetCharts();
+      });
+      document.getElementById('chart-month-all').addEventListener('click', () => {
+        selectedChartMonth = null;
+        renderPetCharts();
+      });
+
+      // Просмотр заметки и удаление замера кота
+      const closeNoteModal = () => document.getElementById('note-modal').classList.add('hidden');
+      document.getElementById('close-note-modal').addEventListener('click', closeNoteModal);
+      document.getElementById('ok-note-modal').addEventListener('click', closeNoteModal);
+
       document.getElementById('pet-history-body').addEventListener('click', e => {
+        const viewNoteBtn = e.target.closest('[data-view-note]');
+        if (viewNoteBtn) {
+          const rec = state.petRecords.find(r => r.id === viewNoteBtn.dataset.viewNote);
+          if (rec && rec.note) {
+            const d = new Date(rec.date);
+            document.getElementById('note-modal-date').textContent = d.toLocaleString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            document.getElementById('note-modal-body').textContent = rec.note;
+            document.getElementById('note-modal').classList.remove('hidden');
+          }
+          return;
+        }
         const delBtn = e.target.closest('[data-delete-pet]');
         if (delBtn) {
           const id = delBtn.dataset.deletePet;
@@ -1482,177 +1312,70 @@
         }
       });
 
-      // Настройки уведомлений
-      document.getElementById('request-notif-btn').addEventListener('click', async () => {
-        if (!('Notification' in window)) return;
-        const perm = await Notification.requestPermission();
-        updateNotifStatusUI();
-        if (perm === 'granted') {
-          sendBrowserOrToastNotification('Мой Ритм', 'Уведомления успешно включены!');
+      // Подтверждение удаления
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      // Настройки
+      document.getElementById('save-interval-btn').addEventListener('click', () => {
+        const val = Number(document.getElementById('pet-interval-input').value);
+        if (val >= 1 && val <= 30) {
+          state.petIntervalDays = val;
+          saveState();
+          showToast('Интервал сохранён', 'success');
+        } else {
+          showToast('Введите число от 1 до 30', 'error');
         }
-      });
-
-      document.getElementById('test-notif-btn').addEventListener('click', () => {
-        const quote = MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
-        sendBrowserOrToastNotification('Напоминание о привычках', quote);
-      });
-
-      document.getElementById('setting-habit-time').addEventListener('change', e => {
-        state.settings.habitTime = e.target.value;
-        saveState();
-        showToast('Время напоминания сохранено', 'success');
-      });
-
-      document.getElementById('setting-pet-interval').addEventListener('change', e => {
-        state.settings.petIntervalDays = parseInt(e.target.value, 10);
-        saveState();
-        renderPetSection();
-        showToast('Интервал замеров обновлён', 'success');
-      });
-
-      // Настройки PIN-кода
-      document.getElementById('pin-toggle').addEventListener('change', e => {
-        state.settings.pinEnabled = e.target.checked;
-        if (!e.target.checked) {
-          state.settings.pinCode = '';
-          showToast('Защита по PIN-коду выключена');
-        }
-        saveState();
-        renderSettings();
-      });
-
-      document.getElementById('save-pin-btn').addEventListener('click', () => {
-        const code = document.getElementById('pin-input').value.trim();
-        if (!/^\d{4}$/.test(code)) {
-          showToast('Введите ровно 4 цифры', 'warning');
-          return;
-        }
-        state.settings.pinCode = code;
-        state.settings.pinEnabled = true;
-        saveState();
-        document.getElementById('pin-input').value = '';
-        renderSettings();
-        showToast('PIN-код успешно сохранён', 'success');
-      });
-
-      document.getElementById('lock-now-btn').addEventListener('click', () => {
-        if (state.settings.pinCode) showLockScreen();
-      });
-      document.getElementById('lock-now-mobile').addEventListener('click', () => {
-        if (state.settings.pinCode) showLockScreen();
-      });
-
-      // Клавиатура экрана блокировки
-      document.querySelectorAll('.pin-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (enteredPin.length < 4) {
-            enteredPin += btn.dataset.pin;
-            updatePinDots();
-            document.getElementById('pin-error').textContent = '';
-            if (enteredPin.length === 4) {
-              if (enteredPin === state.settings.pinCode) {
-                setTimeout(() => document.getElementById('lock-screen').classList.add('hidden'), 120);
-              } else {
-                document.getElementById('pin-error').textContent = 'Неверный PIN-код';
-                setTimeout(() => {
-                  enteredPin = '';
-                  updatePinDots();
-                }, 400);
-              }
-            }
-          }
-        });
-      });
-      document.getElementById('pin-clear').addEventListener('click', () => {
-        enteredPin = '';
-        updatePinDots();
-      });
-      document.getElementById('pin-backspace').addEventListener('click', () => {
-        enteredPin = enteredPin.slice(0, -1);
-        updatePinDots();
       });
 
       // Экспорт JSON
-      document.getElementById('export-json-btn').addEventListener('click', () => {
+      document.getElementById('export-data-btn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `moy-ritm-backup-${getDateKey()}.json`;
+        a.download = `my-rhythm-backup-${getDateKey(new Date())}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Резервная копия JSON скачана', 'success');
-      });
-
-      // Экспорт CSV замеров кота
-      document.getElementById('export-csv-btn').addEventListener('click', () => {
-        const header = 'Дата и время;Сахар (ммоль/л);Время замера;Вес (кг);Заметка\n';
-        const rows = state.petRecords.map(r =>
-          `${r.date};${r.sugar};${r.meal === 'before' ? 'До еды' : 'После еды'};${r.weight};"${(r.note || '').replace(/"/g, '""')}"`
-        ).join('\n');
-        const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `zдоровье-кота-${getDateKey()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Таблица замеров CSV скачана', 'success');
+        showToast('Резервная копия скачана', 'success');
       });
 
       // Импорт JSON
-      document.getElementById('import-json-input').addEventListener('change', e => {
+      document.getElementById('import-data-input').addEventListener('change', e => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => {
           try {
-            const imported = JSON.parse(ev.target.result);
-            if (!imported.habits || !imported.petRecords) throw new Error('Invalid format');
-            state = { ...getDefaultState(), ...imported };
-            saveState();
-            applyTheme(state.theme || 'light');
-            renderHabits();
-            renderPetSection();
-            renderSettings();
-            showToast('Данные успешно восстановлены!', 'success');
-          } catch (err) {
-            showToast('Ошибка: неверный формат файла JSON', 'error');
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.habits) && Array.isArray(parsed.petRecords)) {
+              state = {
+                theme: parsed.theme || state.theme,
+                quoteIndex: parsed.quoteIndex || 0,
+                petIntervalDays: parsed.petIntervalDays || 3,
+                habits: parsed.habits,
+                petRecords: parsed.petRecords
+              };
+              saveState();
+              applyTheme();
+              renderQuote();
+              renderHabits();
+              renderPetSection();
+              showToast('Данные успешно восстановлены!', 'success');
+            } else {
+              showToast('Неверный формат файла', 'error');
+            }
+          } catch {
+            showToast('Не удалось прочитать файл', 'error');
           }
-          e.target.value = '';
         };
         reader.readAsText(file);
+        e.target.value = '';
       });
-
-      // Сбросить все данные
-      document.getElementById('reset-all-btn').addEventListener('click', () => {
-        openConfirm('Сбросить всю историю привычек и все замеры кота? Это действие нельзя отменить.', () => {
-          localStorage.removeItem(STORAGE_KEY);
-          state = getDefaultState();
-          saveState();
-          applyTheme(state.theme || 'light');
-          renderHabits();
-          renderPetSection();
-          renderSettings();
-          showToast('Все данные полностью обнулены', 'success');
-        });
-      });
-
-      // Подтверждение удаления
-      document.getElementById('confirm-cancel').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden');
-        confirmCallback = null;
-      });
-      document.getElementById('confirm-ok').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden');
-        if (confirmCallback) confirmCallback();
-        confirmCallback = null;
-      });
-
-      lucide.createIcons();
-    }
-
-    document.addEventListener('DOMContentLoaded', init);
+    });
   </script>
 </body>
 </html>
