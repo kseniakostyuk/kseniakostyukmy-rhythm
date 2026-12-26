@@ -250,19 +250,25 @@
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-base">Графики динамики</h3>
-            <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-1 shadow-sm">
-              <button id="chart-month-prev" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Предыдущий месяц">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-              </button>
-              <span id="chart-month-label" class="px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 min-w-[115px] text-center">Все месяцы</span>
-              <button id="chart-month-next" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Следующий месяц">
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-              </button>
-              <button id="chart-month-all" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sage-50 dark:bg-sage-900/40 text-sage-700 dark:text-sage-300 hover:bg-sage-100 transition">Все</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-1 shadow-sm">
+                <button id="chart-mode-split" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-600 text-white transition">Раздельно</button>
+                <button id="chart-mode-combined" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Сравнить</button>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-1 shadow-sm">
+                <button id="chart-month-prev" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Предыдущий месяц">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <span id="chart-month-label" class="px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 min-w-[115px] text-center">Все месяцы</span>
+                <button id="chart-month-next" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Следующий месяц">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button id="chart-month-all" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sage-50 dark:bg-sage-900/40 text-sage-700 dark:text-sage-300 hover:bg-sage-100 transition">Все</button>
+              </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="charts-split-wrap" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-bold text-sm">Динамика сахара (ммоль/л)</h3>
@@ -281,6 +287,21 @@
               <div class="relative h-56 w-full">
                 <canvas id="weight-chart"></canvas>
               </div>
+            </div>
+          </div>
+
+          <!-- Общий график сравнения (сахар + вес + отметки рвоты) -->
+          <div id="chart-combined-wrap" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/70 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-bold text-sm">Сравнение: сахар, вес и рвота</h3>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+                <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Сахар (слева)</span>
+                <span class="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Вес (справа)</span>
+                <span class="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Рвота</span>
+              </div>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="combined-chart"></canvas>
             </div>
           </div>
         </div>
@@ -428,7 +449,11 @@
             <input id="pet-weight-input" type="number" step="0.01" min="0" placeholder="необязательно" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
           </div>
         </div>
-        <p class="text-[11px] text-slate-400">Можно заполнить только сахар или только вес (хотя бы одно поле).</p>
+        <p class="text-[11px] text-slate-400">Можно заполнить только сахар, только вес или просто оставить заметку / отметить рвоту.</p>
+        <label class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50 cursor-pointer select-none">
+          <input id="pet-vomiting-input" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+          <span class="text-sm font-medium text-rose-700 dark:text-rose-300">Была рвота (отметить яркой точкой на графике)</span>
+        </label>
         <div>
           <label for="pet-note-input" class="block text-xs font-medium text-slate-500 mb-1">Заметка</label>
           <textarea id="pet-note-input" rows="3" placeholder="Самочувствие, аппетит, поведение..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 resize-none"></textarea>
@@ -498,6 +523,8 @@
 
     let sugarChart = null;
     let weightChart = null;
+    let combinedChart = null;
+    let chartMode = 'split'; // 'split' | 'combined'
     let confirmCallback = null;
     let allCompletedTodayFlag = false;
     let selectedHabitDate = new Date();
@@ -545,7 +572,7 @@
       } else {
         document.documentElement.classList.remove('dark');
       }
-      if (sugarChart || weightChart) renderPetCharts();
+      if (sugarChart || weightChart || combinedChart) renderPetCharts();
     }
 
     function toggleTheme() {
@@ -957,9 +984,10 @@
           const dateStr = d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
           const hasSugar = rec.sugar !== null && rec.sugar !== undefined && rec.sugar !== '' && !isNaN(Number(rec.sugar));
           const hasWeight = rec.weight !== null && rec.weight !== undefined && rec.weight !== '' && !isNaN(Number(rec.weight));
+          const hasVomit = !!rec.vomiting;
           return `
             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-              <td class="py-3 px-4 whitespace-nowrap text-xs font-medium">${dateStr}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-xs font-medium">${dateStr}${hasVomit ? ' <span class="inline-block ml-1 px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[10px] font-bold">Рвота</span>' : ''}</td>
               <td class="py-3 px-3 whitespace-nowrap font-semibold ${hasSugar ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${hasSugar ? `${Number(rec.sugar).toFixed(1)} ммоль/л` : '—'}</td>
               <td class="py-3 px-3 whitespace-nowrap font-medium ${hasWeight ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">${hasWeight ? `${Number(rec.weight).toFixed(2)} кг` : '—'}</td>
               <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-[200px]">
@@ -1023,6 +1051,110 @@
       const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
       const tickColor = isDark ? '#94a3b8' : '#64748b';
 
+      const splitWrap = document.getElementById('charts-split-wrap');
+      const combinedWrap = document.getElementById('chart-combined-wrap');
+      const modeSplitBtn = document.getElementById('chart-mode-split');
+      const modeCombinedBtn = document.getElementById('chart-mode-combined');
+
+      if (chartMode === 'combined') {
+        splitWrap.classList.add('hidden');
+        combinedWrap.classList.remove('hidden');
+        modeCombinedBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-600 text-white transition';
+        modeSplitBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+
+        // Общая шкала дат для сравнения
+        const labels = filtered.map(r => new Date(r.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }));
+        const sugarData = filtered.map(r => (r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar))) ? Number(r.sugar) : null);
+        const weightData = filtered.map(r => (r.weight !== null && r.weight !== undefined && r.weight !== '' && !isNaN(Number(r.weight))) ? Number(r.weight) : null);
+        // Среднее значение сахара для яркой точки рвоты, если в этот день не измеряли сахар
+        const avgSugar = sugarRecords.length > 0
+          ? sugarRecords.reduce((s, r) => s + Number(r.sugar), 0) / sugarRecords.length
+          : 5;
+        const vomitData = filtered.map(r => r.vomiting ? ((r.sugar !== null && r.sugar !== undefined && r.sugar !== '' && !isNaN(Number(r.sugar))) ? Number(r.sugar) : avgSugar) : null);
+
+        if (combinedChart) combinedChart.destroy();
+        const cCtx = document.getElementById('combined-chart').getContext('2d');
+        combinedChart = new Chart(cCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Сахар (ммоль/л)',
+                data: sugarData,
+                yAxisID: 'ySugar',
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                spanGaps: true,
+                tension: 0.35,
+                pointRadius: 4
+              },
+              {
+                label: 'Вес (кг)',
+                data: weightData,
+                yAxisID: 'yWeight',
+                borderColor: '#0ea5e9',
+                backgroundColor: 'rgba(14, 165, 233, 0.08)',
+                spanGaps: true,
+                tension: 0.35,
+                pointRadius: 4
+              },
+              {
+                label: 'Рвота',
+                data: vomitData,
+                yAxisID: 'ySugar',
+                borderColor: 'transparent',
+                backgroundColor: '#f43f5e',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 8,
+                pointHoverRadius: 10,
+                showLine: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    if (ctx.dataset.label === 'Рвота') return '⚠️ Была рвота';
+                    return `${ctx.dataset.label}: ${ctx.parsed.y}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+              ySugar: {
+                type: 'linear',
+                position: 'left',
+                grid: { color: gridColor },
+                ticks: { color: '#10b981' },
+                title: { display: true, text: 'Сахар', color: '#10b981', font: { size: 11 } }
+              },
+              yWeight: {
+                type: 'linear',
+                position: 'right',
+                grid: { drawOnChartArea: false },
+                ticks: { color: '#0ea5e9' },
+                title: { display: true, text: 'Вес', color: '#0ea5e9', font: { size: 11 } }
+              }
+            }
+          }
+        });
+        return;
+      }
+
+      splitWrap.classList.remove('hidden');
+      combinedWrap.classList.add('hidden');
+      modeSplitBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-600 text-white transition';
+      modeCombinedBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+
       if (sugarChart) sugarChart.destroy();
       const sCtx = document.getElementById('sugar-chart').getContext('2d');
       sugarChart = new Chart(sCtx, {
@@ -1084,6 +1216,7 @@
       document.getElementById('pet-date-input').value = now.toISOString().slice(0, 16);
       document.getElementById('pet-sugar-input').value = '';
       document.getElementById('pet-weight-input').value = '';
+      document.getElementById('pet-vomiting-input').checked = false;
       document.getElementById('pet-note-input').value = '';
       document.getElementById('pet-modal').classList.remove('hidden');
     }
@@ -1235,10 +1368,11 @@
         const dateVal = document.getElementById('pet-date-input').value;
         const sugarRaw = document.getElementById('pet-sugar-input').value.trim();
         const weightRaw = document.getElementById('pet-weight-input').value.trim();
+        const vomiting = document.getElementById('pet-vomiting-input').checked;
         const note = document.getElementById('pet-note-input').value.trim();
 
-        if (!sugarRaw && !weightRaw) {
-          showToast('Укажите сахар или вес (хотя бы одно поле)', 'error');
+        if (!sugarRaw && !weightRaw && !vomiting && !note) {
+          showToast('Заполните хотя бы одно поле (сахар, вес, рвоту или заметку)', 'error');
           return;
         }
 
@@ -1247,12 +1381,23 @@
           date: dateVal ? new Date(dateVal).toISOString() : new Date().toISOString(),
           sugar: sugarRaw !== '' ? Number(sugarRaw) : null,
           weight: weightRaw !== '' ? Number(weightRaw) : null,
+          vomiting,
           note
         });
         saveState();
         closePetModal();
         renderPetSection();
-        showToast('Замер сохранён', 'success');
+        showToast('Запись сохранена', 'success');
+      });
+
+      // Переключение режима графиков (Раздельно / Сравнить)
+      document.getElementById('chart-mode-split').addEventListener('click', () => {
+        chartMode = 'split';
+        renderPetCharts();
+      });
+      document.getElementById('chart-mode-combined').addEventListener('click', () => {
+        chartMode = 'combined';
+        renderPetCharts();
       });
 
       // Фильтр графиков по месяцам
